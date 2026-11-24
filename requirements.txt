@@ -1,0 +1,20 @@
+# Core (required)
+psutil>=5.9
+flask>=3.0
+waitress>=3.0
+
+# Packet capture, ARP scan, PCAP import/export (strongly recommended; needs Npcap on Windows)
+scapy>=2.5
+
+# Country / ASN lookups + country blocking (reads the free DB-IP Lite .mmdb files)
+maxminddb>=2.4
+
+# QUIC/HTTP3 server-name decryption (RFC 9001 Initial packets)
+cryptography>=42
+
+# Tray icon + start-with-Windows background mode
+pystray>=0.19
+pillow>=10.0
+
+# Desktop notifications when the tray icon isn't running (optional)
+plyer>=2.1

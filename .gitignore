@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.venv-build/
+
+# Build output (recreated by build_exe.bat)
+build/
+dist/
+
+# Local data never belongs in the repo (NetSentry keeps it in %LOCALAPPDATA%\NetSentry)
+*.db
+*.mmdb
+*.pcap
+netsentry.log
+netsentry-backup-*.json
+netsentry-diagnostics-*.txt

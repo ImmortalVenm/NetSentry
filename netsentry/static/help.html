@@ -1,0 +1,541 @@
+<!-- NetSentry in-app help. Loaded into the Help tab; plain HTML only (no scripts) so it passes the dashboard's Content-Security-Policy. -->
+
+<section class="help-sec" id="h-start">
+  <h2>Getting started</h2>
+  <p>NetSentry watches your PC's network traffic, finds the devices on your home network, and warns you about anything suspicious. Everything runs on this computer. The dashboard is only reachable from this PC (<span class="mono">127.0.0.1</span>).</p>
+  <h3>Setup checklist</h3>
+  <p class="muted small">This list checks your setup live. Fix the red items for full features.</p>
+  <div id="help-checklist"></div>
+  <h3>Your first 10 minutes</h3>
+  <ol>
+    <li><b>Network Scanner:</b> press <b>Scan</b>. For each device, click it, give it a name, and tick <i>I recognise this device</i>. Anything you can't identify is worth a closer look.</li>
+    <li><b>Apps:</b> tick <b>Needs a look</b>. Anything marked <span class="tag high">HIGH</span> or <span class="tag medium">MEDIUM</span> deserves attention. Click it to see <i>why</i>.</li>
+    <li>Mark the apps you rely on (browser, password manager, Signal …) as <b>Trusted</b> (click the app, then <i>Mark as trusted</i>). This prepares <b>Lockdown</b> for an emergency.</li>
+    <li><b>Speed Test:</b> press <b>GO</b> once with your VPN off and once with it on, so you know your baseline.</li>
+    <li><b>Settings:</b> tick <i>Start NetSentry when I sign in</i> so it keeps watching in the background.</li>
+    <li><b>Settings → Diagnostics:</b> press <b>Run diagnostics</b> once. It checks everything that depends on your PC and tells you what to fix.</li>
+    <li>Optional: <b>Settings → Phone &amp; email alerts</b> so you hear about problems when you're away, and <b>Backup &amp; restore</b> to save your setup.</li>
+  </ol>
+</section>
+
+<section class="help-sec" id="h-graph">
+  <h2>Graph</h2>
+  <p>Traffic over time in two panels that share one time line: <b>Download</b> (blue, top) and <b>Upload</b> (orange, bottom). Each panel has its own scale, because uploads are usually far smaller than downloads and would look flat on a shared one. Read the numbers on the left of each panel.</p>
+  <ul>
+    <li><b>Hover</b> anywhere on the chart to see the exact download and upload rate at that moment. In live ranges you also see the three busiest apps at that moment.</li>
+    <li><b>peak</b> labels mark the highest rate in the range shown.</li>
+    <li><b>1m–1h:</b> live, one sample per second. <b>24h–30d:</b> history, one sample per minute, kept for the number of days set in Settings. Blank stretches mean NetSentry wasn't running (for example, the PC was asleep).</li>
+    <li><b>MB/s or Mbps:</b> MB/s is how Windows shows file sizes and download speeds. Mbps (megabits) is how your internet plan and the Speed Test measure speed. 1 MB/s ≈ 8.4 Mbps.</li>
+    <li><b>Smooth:</b> averages neighbouring samples so trends are easier to see. The tooltip then shows the average and the peak inside that slice. Untick it to see every spike.</li>
+    <li><b>Table:</b> the same numbers as a list, newest first.</li>
+    <li>The tiles above the chart show the rate <b>right now</b>, plus the total, average and peak for the selected range.</li>
+    <li><b>App:</b> filter the graph to a single program.</li>
+    <li><b>WAN vs LAN:</b> internet traffic compared with traffic inside your home network.</li>
+    <li><b>Protocols:</b> the mix of TCP, UDP, QUIC (HTTP/3), ICMP and others.</li>
+    <li><b>Data used this month:</b> internet data per day for the current billing month, and how much you're on track to use by the end of it. Set a limit in <b>Settings → Monthly data limit</b> to see a progress bar and get warnings at 80% and 100%. The thin line on the bar marks the projected total.</li>
+  </ul>
+  <p class="muted small">Per-app numbers, protocols and WAN/LAN need packet capture. Without it, you see total traffic only.</p>
+</section>
+
+<section class="help-sec" id="h-apps">
+  <h2>Apps</h2>
+  <p>Every program that used the network, with its publisher, digital signature, VirusTotal result, the hosts it talks to, and data used.</p>
+  <ul>
+    <li><b>Risk</b>: <span class="tag low">OK</span>, <span class="tag medium">MEDIUM</span> or <span class="tag high">HIGH</span>. Hover for a summary and click the row for the full list of reasons. See <a href="#" data-help="h-risk">How the risk score works</a>.</li>
+    <li><b>Badges:</b> <span class="flagtag">beaconing</span> <span class="flagtag">DoH</span> <span class="flagtag">heavy upload</span> <span class="flagtag">known-bad host</span>. Each is explained in the <a href="#" data-help="h-glossary">glossary</a>.</li>
+    <li><b>Actions ▾</b>: the button at the end of each row shows the app's network status (<i>Allowed</i>, <i>Blocked</i>, <i>Internet blocked</i>, or <i>Blocked · until 14:30</i>) and opens the menu below. The same menu is in the Firewall tab. See <a href="#" data-help="h-actions">App actions</a>.</li>
+  </ul>
+</section>
+
+<section class="help-sec" id="h-actions">
+  <h2>App actions (the Actions ▾ menu)</h2>
+  <table class="tbl">
+    <thead><tr><th>Action</th><th>What it does</th><th>When to use it</th></tr></thead>
+    <tbody>
+      <tr><td><b>✅ Allow</b></td><td>Removes NetSentry's block, so the app has normal network access again.</td><td>You blocked something by mistake, or it checked out clean.</td></tr>
+      <tr><td><b>⛔ Block permanently</b></td><td>Windows Firewall rules stop all of the app's traffic, in and out. Keeps working even if NetSentry is closed.</td><td>Unknown or suspicious programs; apps that shouldn't be online at all.</td></tr>
+      <tr><td><b>⏱ Block for 1 hour / 24 hours</b></td><td>Same as above, then removed automatically.</td><td>Testing whether something breaks; stopping auto-updates during a game or call.</td></tr>
+      <tr><td><b>🌐 Block internet only</b></td><td>Blocks every public internet address but still allows your home network (printers, NAS, TV, smart-home devices).</td><td>Apps that only need local devices, e.g. printer or camera software, media servers, smart-home bridges.</td></tr>
+      <tr><td><b>➕ Extend / 📌 Make permanent</b></td><td>Adds time to a temporary block, or turns it into a permanent one.</td><td>A timed block is about to run out and you're not done.</td></tr>
+      <tr><td><b>★ Trust</b></td><td>Marks the app as one you rely on: it stays online during <b>Lockdown</b> and is never auto-blocked as a "new app".</td><td>Browser, password manager, Signal, your VPN.</td></tr>
+      <tr><td><b>🔕 Ignore</b></td><td>Mutes all NetSentry alerts about this app (suspicious app, beaconing, heavy upload, suspicious ports). It's still monitored and its traffic is still shown.</td><td>A program you've checked that keeps triggering false alarms, e.g. a backup tool or game launcher.</td></tr>
+      <tr><td><b>👁 Watch</b></td><td>Alerts you <i>every time</i> the app contacts an internet host it hasn't used before.</td><td>Keeping a close eye on something you're unsure about, or a program you just installed.</td></tr>
+      <tr><td><b>🧪 Check on VirusTotal</b></td><td>Looks up the program's fingerprint (hash) right now (needs a free key in Settings). The file is never uploaded.</td><td>Any time you're unsure about a program.</td></tr>
+      <tr><td><b>📂 Show file in Explorer</b></td><td>Opens the folder containing the program, with the file selected.</td><td>To see where it lives, right-click it for Properties or a Defender scan, or delete it.</td></tr>
+      <tr><td><b>📋 Copy path / SHA-256</b></td><td>Copies the file location or fingerprint.</td><td>To search the web, report it, or paste into another tool.</td></tr>
+      <tr><td><b>✖ End process</b></td><td>Immediately closes every running copy of the program. Windows' own core processes and NetSentry are protected.</td><td>Stopping something suspicious <i>right now</i>. Follow it with Block, since it may restart.</td></tr>
+    </tbody>
+  </table>
+  <p class="muted small">Blocking and ending processes need NetSentry running as Administrator. Badges next to the app name show <span class="tag low">trusted</span>, <span class="tag gray">ignored</span> and <span class="tag cat-Routing">watched</span>.</p>
+  <h3>Suggested routine for a suspicious app</h3>
+  <ol><li><b>Block permanently</b>, then <b>End process</b>.</li><li><b>Check on VirusTotal</b> and <b>Show file in Explorer</b>.</li><li>Run a Defender Offline scan; if it's malware, let Defender (or Malwarebytes) remove it.</li><li>Leave the block in place: if the file comes back, it still can't connect, and NetSentry will alert you.</li></ol>
+</section>
+
+<section class="help-sec" id="h-firewall">
+  <h2>Firewall</h2>
+  <p>NetSentry creates rules in the built-in Windows Defender Firewall, so blocks keep working even when NetSentry is closed. Every rule is named <span class="mono">NetSentry …</span> and can be removed in this tab or in <span class="mono">wf.msc</span>.</p>
+  <ul>
+    <li><b>Apps:</b> every program NetSentry has seen, with its status and the same <a href="#" data-help="h-actions">Actions ▾</a> menu as the Apps tab. Tick <i>Only apps with a rule or policy</i> to see just the ones you've blocked, trusted, ignored or are watching.</li>
+    <li><b>Active NetSentry rules:</b> each rule's menu lets you remove it, make it expire in 1 or 24 hours, extend it, or make a temporary one permanent.</li>
+    <li><b>Lockdown:</b> blocks <i>all</i> outgoing connections except trusted apps, Windows networking services and NetSentry itself. Use it if you think the PC is infected. Turn it off from the red bar at the top, the tray icon, or the <span class="mono">--unlock</span> command-line option (see <a href="#" data-help="h-install">Installing &amp; updating</a>).</li>
+    <li><b>Temporary blocks</b> (1 hour, 24 hours …) end on time even if NetSentry is closed or the PC was off: each one gets a small Windows scheduled task (Task Scheduler → NetSentry) that removes the rule and then deletes itself. If the PC was off at that moment, it runs at the next start-up.</li>
+    <li><b>Remove all NetSentry rules…</b> (bottom of the tab) turns Lockdown off and deletes every rule NetSentry ever added, including any it lost track of. Use it before you stop using NetSentry. The uninstaller does this automatically; from a terminal: <span class="mono">--remove-rules</span>.</li>
+    <li><b>New apps:</b> <i>Block it until I allow it</i> automatically blocks any program the first time it connects. This is NetSentry's version of GlassWire's "Ask to connect".</li>
+    <li><b>Block a domain, IP or country:</b>
+      <ul>
+        <li>Domains are re-checked every minute, so new addresses are blocked too.</li>
+        <li>Big sites behind shared services (e.g. Cloudflare) share addresses with other sites, so blocking one can block others.</li>
+        <li>Country blocking needs the GeoIP database.</li>
+      </ul>
+    </li>
+  </ul>
+</section>
+
+<section class="help-sec" id="h-hosts">
+  <h2>Hosts</h2>
+  <p>Every computer on the internet your PC talked to: its name, country, owning network (ASN/Org), which apps used it, and data transferred.</p>
+  <ul>
+    <li>Names come from the encrypted connection itself (SNI), from DNS answers, or from the Windows DNS cache.</li>
+    <li><span class="tag high">KNOWN BAD</span> means a threat feed or your own blacklist lists this host.</li>
+    <li>★ marks a favorite. <b>Block</b> blocks the host for every app.</li>
+    <li><b>Traffic by country</b> needs the free GeoIP database.</li>
+  </ul>
+</section>
+
+<section class="help-sec" id="h-dns">
+  <h2>DNS</h2>
+  <p>DNS is the internet's phone book: apps look up a name such as <span class="mono">youtube.com</span> to get an address. This tab lists every name looked up, how often, what it resolved to, and which apps used it.</p>
+  <ul>
+    <li><b>Flags:</b>
+      <ul>
+        <li><span class="flagtag">throwaway TLD</span>: cheap endings (.click, .top, .xyz …) that malware favours.</li>
+        <li><span class="flagtag">random-looking (DGA?)</span>: machine-generated names that malware uses to find its servers.</li>
+        <li><span class="flagtag">paste/messaging service</span>: sites malware often uses to fetch instructions.</li>
+        <li><span class="flagtag">DNS-over-HTTPS resolver</span>: encrypted DNS.</li>
+      </ul>
+    </li>
+    <li><b>Live log</b> shows lookups as they happen (needs packet capture).</li>
+    <li><b>This PC / Whole network:</b> <i>This PC</i> shows lookups made on this computer. <i>Whole network</i> shows what <b>every device</b> looks up (TV, speakers, phones), read from your Pi-hole or AdGuard Home. It adds a <b>Devices</b> view; click a device to see only its lookups. See <a href="#" data-help="h-netdns">Network-wide DNS</a>.</li>
+  </ul>
+</section>
+
+<section class="help-sec" id="h-netdns">
+  <h2>Network-wide DNS (Pi-hole / AdGuard Home)</h2>
+  <p>NetSentry can only see this PC's own traffic. To see what the <i>other</i> devices on your network do, it can read the query log of a network-wide DNS filter. Every device asks it for addresses, so its log shows which sites each device contacts. These filters also block ads and trackers for the whole house.</p>
+  <ul>
+    <li><b>Pi-hole</b> (<a href="https://pi-hole.net" target="_blank" rel="noopener">pi-hole.net</a>) runs on a Raspberry Pi or in Docker. <b>AdGuard Home</b> (<a href="https://adguard.com/adguard-home/overview.html" target="_blank" rel="noopener">adguard.com</a>) runs on a Pi, a PC or a NAS. Both are free.</li>
+    <li><b>About your pi-star:</b> Pi-Star is a ham-radio hotspot system. It runs its own web dashboard and keeps its system read-only, so installing Pi-hole on it can break the hotspot. Use a separate Raspberry Pi (even a Pi Zero 2 W works) or Docker on an always-on computer instead.</li>
+  </ul>
+  <h3>Set-up</h3>
+  <ol>
+    <li>Install Pi-hole or AdGuard Home and give that device a fixed IP address (a DHCP reservation in your router).</li>
+    <li>In your router's settings, set the <b>DNS server</b> handed out to devices (DHCP / LAN settings) to that device's IP. Devices pick it up when they reconnect.</li>
+    <li>In NetSentry: <b>Settings → Network-wide DNS</b>, choose the source, enter its address (for example <span class="mono">http://192.168.1.2</span>, without <span class="mono">/admin</span>) and its password, then <b>Save &amp; connect</b>.
+      <ul>
+        <li><b>Pi-hole v6:</b> the web-interface password, or better, an <i>app password</i> (Pi-hole Settings → Web interface / API, in Expert mode).</li>
+        <li><b>Pi-hole v5:</b> the API token (Settings → API → Show API token).</li>
+        <li><b>AdGuard Home:</b> your AdGuard username and password.</li>
+      </ul></li>
+  </ol>
+  <p>NetSentry only <b>reads</b> the log every 30 seconds; it never changes your filter. If a device looks up a domain on a threat feed or your blacklist, you get a <a href="#" class="help-link" data-help="a-lan_dns">network device alert</a>. Device names come from the Network Scanner.</p>
+  <p class="muted small">Some devices (many smart TVs, Chromecasts, phones with Private DNS turned on) use their own DNS servers and bypass the filter, so they show few or no lookups.</p>
+</section>
+
+<section class="help-sec" id="h-conns">
+  <h2>Connections</h2>
+  <p>What each app is talking to right now, across every kind of network traffic.</p>
+  <ul>
+    <li><b>Type</b> filter:
+      <ul>
+        <li><b>TCP</b>: websites, email, most apps. These rows come from Windows' own list of connections.</li>
+        <li><b>UDP</b>: DNS, voice and video calls, games.</li>
+        <li><b>QUIC / HTTP3</b>: modern web traffic over UDP (YouTube, Google, Cloudflare sites).</li>
+        <li><b>WebSocket</b>: live two-way web connections (chat, live dashboards). Only unencrypted <span class="mono">ws://</span> can be spotted. Encrypted <span class="mono">wss://</span> looks exactly like normal HTTPS.</li>
+        <li><b>ICMP / ICMPv6</b>: ping, traceroute and network error messages. The Service column shows the message type (e.g. "Echo request (ping)", "Time exceeded").</li>
+        <li><b>SCTP</b> and <b>DCCP</b>: rare transport protocols used by telecom systems and some streaming software. On a home PC, unexpected SCTP/DCCP deserves a look. Browser video calls use SCTP <i>inside</i> encrypted UDP, so those show up as UDP.</li>
+        <li><b>Tunnels</b>: traffic wrapped inside other traffic: GRE, IPIP, 6in4, IPsec (ESP/AH), WireGuard, OpenVPN, L2TP, PPTP, VXLAN, GENEVE, Teredo, Tor. Your VPN appears here. A tunnel you didn't set up can mean something is hiding its traffic.</li>
+        <li><b>Routing</b>: how routers share directions: OSPF, BGP, RIP, EIGRP, VRRP, HSRP, PIM. A normal home PC never sends these. You may see your router's announcements. A program on your PC speaking them is very unusual.</li>
+      </ul>
+    </li>
+    <li><b>Sorting:</b> click any column header. Click again to reverse, and a third time to go back to the normal order. Traffic sorts biggest first. Your choice is remembered.</li>
+    <li><b>Show listening ports</b> lists ports apps have open, waiting for others to connect.
+      <ul>
+        <li><span class="flagtag">all interfaces</span> means other devices on your network could reach that port.</li>
+        <li>Risky ones (Remote Desktop, VNC, Telnet, SSH, proxies …) raise an alert. See <a href="#" data-help="h-ports">Suspicious ports</a>.</li>
+      </ul>
+    </li>
+    <li>Rows highlighted orange use a <a href="#" data-help="h-ports">suspicious port</a>. Red rows talk to a known-bad host.</li>
+    <li><b>Traffic ↓ / ↑</b> shows bytes received and sent, from packet capture.</li>
+  </ul>
+  <p class="muted small">Everything except TCP needs packet capture: Windows doesn't record who an app talks to over UDP, ICMP, tunnels or routing protocols.</p>
+</section>
+
+<section class="help-sec" id="h-devices">
+  <h2>Network Scanner</h2>
+  <p>Finds every device on your Wi-Fi or wired network, like Fing.</p>
+  <ul>
+    <li>Discovery combines an ARP sweep with the names devices announce themselves (mDNS/Bonjour, UPnP, NetBIOS and DHCP). That's how you get names like "Kitchen speaker" and models like "Google Home Mini".</li>
+    <li><b>Private (randomized) MAC</b>: phones and laptops hide their real hardware address for privacy. That's normal, but it also means no vendor name.</li>
+    <li><b>unreviewed / trusted</b>: tick <i>I recognise this device</i> once you've identified it. New devices raise an alert.</li>
+    <li><b>Check open ports</b> tests a few common ports on <i>that one device</i> (only devices on your own network).</li>
+    <li><b>Wi-Fi networks around you</b>: used for the evil-twin check (Windows only).</li>
+    <li><b>Important</b> (in the device's details): NetSentry alerts you when the device has been offline for a while (10 minutes by default; change it with <i>Offline alert after</i> at the top of the Network Scanner tab), and again when it's back. Use it for always-on devices such as cameras, a NAS, printers or smart-home hubs. Phones and tablets sleep and stop answering, so they make poor candidates.</li>
+    <li><b>When it was online:</b> a timeline of the last 24 hours and 7 days, built from the automatic scans (every 5 minutes by default), so very short visits can be missed.</li>
+    <li><b>What it looked up:</b> the device's most-requested domains, if you connected <a href="#" data-help="h-netdns">Pi-hole or AdGuard Home</a>.</li>
+  </ul>
+</section>
+
+<section class="help-sec" id="h-speed">
+  <h2>Speed Test</h2>
+  <ul>
+    <li><b>Download / Upload</b> are in megabits per second (Mbps).</li>
+    <li><b>Ping (idle)</b> is the round-trip time with a quiet connection.</li>
+    <li><b>Jitter</b> is how much the ping varies. Under about 10 ms is good for calls and games.</li>
+    <li><b>Latency under load / Bufferbloat grade:</b> how much slower your connection responds while it's busy. A poor grade (C–F) explains laggy video calls during big downloads. Many routers fix this with a "SQM" or "QoS" setting.</li>
+    <li><b>Engines:</b>
+      <ul>
+        <li><b>Cloudflare</b> is built in.</li>
+        <li><b>Ookla</b> appears once you install Ookla's official Speedtest CLI and accept its license in Settings.</li>
+      </ul>
+    </li>
+    <li><b>VPN on?</b> Results then measure the VPN's path, usually with higher ping and lower speed. Test with it off for your raw line speed.</li>
+    <li>During a test, each number fills in as soon as its part finishes. Afterwards the result stays on the cards, the dial returns to 0 and the <b>GO</b> button is ready for another test. Every result is kept in History.</li>
+    <li>"<b>Not measured</b>" means that part of the test was refused or failed. The reason is shown on the card and under the dial.</li>
+    <li><b>Download paused until …</b>: Cloudflare limits how often apps (as opposed to web browsers) may run large download tests. After roughly 10 tests in an hour it asks NetSentry to wait about an hour. NetSentry stops right away, keeps measuring ping and upload, and skips the download part until then. Scheduled tests wait too. If the Ookla engine is installed and accepted, NetSentry switches to it automatically.</li>
+    <li><b>Measured from your own traffic</b> (no test needed): NetSentry watches the traffic you already make and keeps:
+      <ul>
+        <li><b>Fastest download / upload today:</b> the highest speed your internet connection actually reached for 10 seconds in a row (a big download, 4K video, a game update). Your line is <i>at least</i> this fast. Browsing alone rarely gets near your plan's speed, so a low number on a quiet day is normal. It's compared with your last full test.</li>
+        <li><b>Ping to sites you use:</b> how long servers take to answer when your apps open a connection, from every connection in the last hour. "Typically" shows the usual range: nearby services answer fastest, faraway ones slowest.</li>
+        <li>Daily history for the last 30 days. No extra data is used and no test site is contacted. NetSentry's own speed tests are left out. Ping needs packet capture.</li>
+      </ul></li>
+    <li><b>Run automatically</b> (Settings) is <b>Never</b> by default. Each full test uses a few hundred MB at fast speeds, so a daily test can add 10–20 GB a month. The passive numbers above are usually enough for keeping an eye on your connection.</li>
+    <li><b>Installing Ookla:</b> download the Speedtest CLI for Windows from <a href="https://www.speedtest.net/apps/cli" target="_blank" rel="noopener">speedtest.net/apps/cli</a>, unzip it, and put <span class="mono">speedtest.exe</span> in <span class="mono">%LOCALAPPDATA%\NetSentry\ookla\</span> (create the folder). Then tick the Ookla license box in Settings and choose <b>Ookla Speedtest CLI</b> next to GO.</li>
+  </ul>
+</section>
+
+<section class="help-sec" id="h-capture">
+  <h2>Capture</h2>
+  <ul>
+    <li><b>Adapter:</b> <i>Automatic</i> picks the one your internet traffic uses. With a VPN on, choose the VPN's adapter to see each app's traffic. On your Wi-Fi adapter you'd only see the encrypted tunnel.</li>
+    <li><b>BPF filter</b> limits what's captured, e.g.:
+      <ul>
+        <li><span class="mono">udp port 53</span> (DNS only)</li>
+        <li><span class="mono">host 192.168.1.20</span> (one device)</li>
+        <li><span class="mono">not port 443</span> (everything except HTTPS)</li>
+      </ul>
+    </li>
+    <li><b>Export PCAP</b> saves the most recent packets (up to 20,000, or about 16 MB) for Wireshark or Sniffnet.</li>
+    <li><b>Analyze a PCAP file</b> builds a report from any capture file.</li>
+  </ul>
+</section>
+
+<section class="help-sec" id="h-resources">
+  <h2>Resources</h2>
+  <p>CPU, memory, disk and GPU use over the last 5 minutes, plus the busiest programs. Hover a chart to read exact values. A sudden, unexplained jump in CPU or GPU use with network traffic can point to a hidden cryptocurrency miner.</p>
+</section>
+
+<section class="help-sec" id="h-settings">
+  <h2>Settings</h2>
+  <ul>
+    <li><b>Threat intelligence feeds:</b> free blocklists of known-malicious addresses, refreshed every 12 hours.
+      <ul>
+        <li>ThreatFox is optional and needs a free key from <a href="https://auth.abuse.ch" target="_blank" rel="noopener">auth.abuse.ch</a>.</li>
+        <li>Your home network's own addresses are never matched.</li>
+      </ul>
+    </li>
+    <li><b>VirusTotal:</b> optional free key (4 lookups per minute). Only the file's fingerprint is sent, never the file.</li>
+    <li><b>Watched ports:</b> add your own ports to alert on, e.g. <span class="mono">2222 SSH on odd port</span>, <span class="mono">5000/udp</span> or a range like <span class="mono">6000-6010</span>.</li>
+    <li><b>Upload alerts:</b> the threshold and an allow-list for backup/sync apps that legitimately upload a lot.</li>
+    <li><b>Your own blacklist:</b> IPs, ranges (1.2.3.0/24) or domains. A domain also matches its subdomains.</li>
+    <li><b>Reports &amp; exports:</b> printable 7- and 30-day reports (Ctrl+P to save as PDF), plus CSV files for Excel.</li>
+    <li><b>Open NetSentry in its own window or a browser tab:</b> by default the dashboard opens in its own window, like GlassWire. It uses the Microsoft Edge engine built into Windows with a separate profile, so it doesn't touch your normal browser. Closing the window leaves NetSentry running in the tray; open it again from the tray icon or the Start menu. The tray menu also has <i>Open in web browser</i>.</li>
+    <li><b>Diagnostics:</b> checks Administrator rights, Npcap, Windows Firewall, NetSentry's firewall rules and expiry tasks, start-up, tray, Wi-Fi, GPU counters, data files, phone alerts and Pi-hole. <b>Save report</b> writes a text file you can keep or share for help; it never contains API keys or passwords, but it does list program paths and network names.</li>
+    <li><b>Phone &amp; email alerts:</b>
+      <ul>
+        <li><b>ntfy</b> (free): install the ntfy app, tap <b>+</b> and subscribe to the topic NetSentry shows. Keep the long random topic name: anyone who knows it can read the messages.</li>
+        <li><b>Pushover:</b> paste your user key and an application token you create at pushover.net.</li>
+        <li><b>Email:</b> your provider's SMTP server. Gmail and Outlook need an <i>app password</i>, not your normal password.</li>
+        <li>By default only the alert title is sent. Tick <i>Include details</i> to also send IP addresses and app paths. At most 12 messages an hour. Press <b>Send a test</b> to check.</li>
+      </ul></li>
+    <li><b>Network-wide DNS:</b> connect Pi-hole or AdGuard Home. See <a href="#" data-help="h-netdns">Network-wide DNS</a>.</li>
+    <li><b>Monthly data limit:</b> your plan's cap in GB and the day your billing month starts. Count <i>internet traffic only</i> (needs packet capture) or <i>all traffic</i>.</li>
+    <li><b>Backup &amp; restore:</b> saves settings, firewall blocks, trusted / ignored / watched apps, device names and flags to a <span class="mono">.json</span> file. Restoring re-creates the firewall blocks. Keys and passwords are only included if you tick the box, so keep such a file private. Lockdown is never restored automatically.</li>
+  </ul>
+</section>
+
+<section class="help-sec" id="h-install">
+  <h2>Installing &amp; updating</h2>
+  <ul>
+    <li><b>Installer</b> (<span class="mono">NetSentry-Setup-x.y.z.exe</span>): installs to Program Files, adds Start-menu shortcuts, can start NetSentry when you sign in, and reminds you to install Npcap. To update, run the newer installer; your data is kept. Uninstalling removes NetSentry's firewall rules and start-up task and asks whether to delete your data.</li>
+    <li><b>Make the installer yourself:</b> double-click <span class="mono">build_exe.bat</span> in the NetSentry folder (needs Python). It builds <span class="mono">dist\NetSentry\NetSentry.exe</span>, plus the installer if Inno Setup is installed (<span class="mono">winget install JRSoftware.InnoSetup</span>).</li>
+    <li><b>Without installing:</b> <span class="mono">run_netsentry.bat</span> still works as before.</li>
+    <li><b>Command-line options</b> work with <span class="mono">NetSentryCLI.exe</span> (installed) or <span class="mono">.venv\Scripts\python -m netsentry</span>: <span class="mono">--unlock</span>, <span class="mono">--remove-rules</span>, <span class="mono">--startup on|off</span>, <span class="mono">--import-settings FILE</span>, <span class="mono">--update-geoip</span>, <span class="mono">--update-feeds</span>.</li>
+    <li>Antivirus programs sometimes distrust newly built programs. If yours quarantines NetSentry.exe, restore it and add an exclusion for the NetSentry folder.</li>
+  </ul>
+</section>
+</section>
+
+<section class="help-sec" id="h-alerts">
+  <h2>Alerts: what they mean and what to do</h2>
+  <p>Each alert in the Alerts tab has a <b>What should I do?</b> link that opens its entry here. Severity: <b>critical</b> (look now), <b>warning</b> (look soon), <b>info</b> (for your records).</p>
+
+  <details class="help-alert" id="a-suspicious_app"><summary>Suspicious app</summary>
+    <p>A program matches several patterns typical of malware: unsigned, no publisher, random name, odd location, contacting paste sites or throwaway domains.</p>
+    <p><b>Do this:</b></p>
+    <ol>
+      <li>Click the app in <b>Apps</b> and read the reasons.</li>
+      <li>Check its hash on VirusTotal.</li>
+      <li>If in doubt, <b>Block</b> it and run a <b>Microsoft Defender Offline scan</b> (Windows Security → Virus &amp; threat protection → Scan options).</li>
+      <li>Find what starts it with Microsoft's free <b>Autoruns</b> tool.</li>
+    </ol></details>
+
+  <details class="help-alert" id="a-blacklist"><summary>Contacted a known-bad host</summary>
+    <p>An app talked to an address listed by a threat feed or your blacklist.</p>
+    <p><b>Do this:</b> treat it like a suspicious app (above). Browsers can trip this through ads or bad links, which is less worrying. A background program doing it is serious.</p></details>
+
+  <details class="help-alert" id="a-beaconing"><summary>Beaconing</summary>
+    <p>An app contacts the same server at a near-constant interval, e.g. every 60 seconds. Malware "checks in" with its controller exactly like this. Some legitimate apps do too (update checkers, sync clients, chat apps).</p>
+    <p><b>Do this:</b></p>
+    <ul>
+      <li>If the app is signed and you recognise it, it's probably fine.</li>
+      <li>If it's unsigned or unknown, look it up on VirusTotal and block it.</li>
+    </ul></details>
+
+  <details class="help-alert" id="a-upload_heavy"><summary>Heavy upload</summary>
+    <p>An app sent far more data than it received. Data theft looks like this, and so do backups, cloud sync and video calls.</p>
+    <p><b>Do this:</b></p>
+    <ul>
+      <li>If it's a backup or sync tool, add it to <i>Settings → Upload alerts → Ignore these apps</i>.</li>
+      <li>If you don't recognise it, block it immediately and investigate.</li>
+    </ul></details>
+
+  <details class="help-alert" id="a-virustotal"><summary>VirusTotal detection</summary>
+    <p>Antivirus engines on VirusTotal flag the program. One or two detections can be false positives. Three or more is a strong signal.</p>
+    <p><b>Do this:</b> block it, run a Defender Offline scan, and if a password manager or browser was on the machine, change important passwords <i>from another device</i>.</p></details>
+
+  <details class="help-alert" id="a-suspicious_port"><summary>Suspicious port</summary>
+    <p>An app connected to a port commonly used by backdoors, remote-control trojans, Tor, IRC botnets or crypto-miners, or it opened a risky service (Remote Desktop, VNC, Telnet, a proxy …) to your network. See <a href="#" data-help="h-ports">Suspicious ports</a>.</p>
+    <p><b>Do this:</b></p>
+    <ol>
+      <li>Find the app in <b>Connections</b> (sort by Proto or Remote) or <b>Apps</b>.</li>
+      <li><b>Unknown app, or an "outbound to backdoor/RAT port" alert:</b> block it, check it on VirusTotal and run a Defender Offline scan. This is the same pattern as your earlier infection.</li>
+      <li><b>Risky listening port</b> from software you use (e.g. you enabled Remote Desktop): turn the feature off if you don't need it, or make sure your router doesn't forward that port.</li>
+      <li><b>Expected</b>, e.g. you run a Tor relay or a game server on that port? Ignore it, or untick <i>Suspicious ports</i> in the Alerts tab.</li>
+    </ol></details>
+
+  <details class="help-alert" id="a-watched_app"><summary>Watched app contacted a new host</summary>
+    <p>You chose <b>Watch</b> for this app, so NetSentry tells you each time it talks to an internet host it hasn't used before.</p>
+    <p><b>Do this:</b> check the host name, country and owner in the alert. Familiar company servers are fine. Throwaway domains, paste sites or unexpected countries are a reason to <b>Block</b>. Stop watching any time from the Actions ▾ menu.</p></details>
+
+  <details class="help-alert" id="a-first_activity"><summary>First network activity</summary>
+    <p>A program connected to the internet for the first time since NetSentry started watching. New installs and updates cause this.</p>
+    <p><b>Do this:</b> nothing, if you just installed or updated it. Otherwise, check the app in <b>Apps</b>.</p></details>
+
+  <details class="help-alert" id="a-new_device"><summary>New device joined</summary>
+    <p>A device NetSentry hasn't seen before joined your network.</p>
+    <p><b>Do this:</b> identify it in <b>Network Scanner</b> and mark it trusted. If you can't identify it, change your Wi-Fi password, and consider a separate guest network for visitors and smart-home gadgets.</p></details>
+
+  <details class="help-alert" id="a-system_file"><summary>hosts / lmhosts file modified</summary>
+    <p>The hosts file can redirect websites to other addresses. Malware edits it to block antivirus updates or send you to fake sites.</p>
+    <p><b>Do this:</b> open <span class="mono">C:\Windows\System32\drivers\etc\hosts</span> in Notepad (as Administrator). Remove entries you didn't add. A normal file contains only comment lines starting with #.</p></details>
+
+  <details class="help-alert" id="a-dns_settings"><summary>DNS server settings changed</summary>
+    <p>Your PC's DNS servers changed. VPNs do this when they connect, which is normal. Malware also does it to hijack your browsing.</p>
+    <p><b>Do this:</b> if it lines up with turning a VPN on or off, ignore it. Otherwise check the new servers in the alert. Unknown foreign addresses are a red flag.</p></details>
+
+  <details class="help-alert" id="a-proxy_settings"><summary>Proxy settings changed</summary>
+    <p>A proxy can read and change your web traffic. Unexpected proxy changes are a classic malware trick.</p>
+    <p><b>Do this:</b> Windows Settings → Network &amp; internet → Proxy. Turn off anything you didn't set up.</p></details>
+
+  <details class="help-alert" id="a-autostart"><summary>New startup program</summary>
+    <p>Something added itself to start with Windows. Installers do this, and so does malware, to survive reboots.</p>
+    <p><b>Do this:</b> if you don't recognise the entry, disable it in Task Manager → Startup apps, or with Autoruns, then check the file on VirusTotal.</p></details>
+
+  <details class="help-alert" id="a-rdp"><summary>Inbound Remote Desktop</summary>
+    <p>Someone is connected to this PC through Remote Desktop.</p>
+    <p><b>Do this:</b> if it isn't you, disconnect from the network now. Then turn off Remote Desktop (Settings → System → Remote Desktop) and change your Windows password.</p></details>
+
+  <details class="help-alert" id="a-arp_spoof"><summary>ARP spoofing</summary>
+    <p>Another device is pretending to be your router so it can see your traffic (a "man-in-the-middle" attack). Replacing your router also triggers this once.</p>
+    <p><b>Do this:</b> if you didn't change your router, check Network Scanner for the device using the router's address, disconnect it, and change your Wi-Fi password.</p></details>
+
+  <details class="help-alert" id="a-evil_twin"><summary>Evil-twin Wi-Fi</summary>
+    <p>A network with your Wi-Fi's name is broadcasting with weaker security, or from a new access point. Attackers do this to lure devices in. A new mesh node or extender also triggers it.</p>
+    <p><b>Do this:</b> don't connect to the weaker one. If you didn't add new Wi-Fi equipment, look for it physically, and tell your neighbours or building manager.</p></details>
+
+  <details class="help-alert" id="a-speedtest"><summary>Internet slower than usual</summary>
+    <p>A speed test came in under half your usual download speed.</p>
+    <p><b>Do this:</b></p>
+    <ol>
+      <li>Re-test with the VPN off.</li>
+      <li>Restart the router.</li>
+      <li>Check whether a device is downloading heavily.</li>
+      <li>If it stays slow, contact your internet provider and show them the History.</li>
+    </ol></details>
+
+  <details class="help-alert" id="a-firewall"><summary>Firewall events</summary>
+    <p>NetSentry auto-blocked a new app, or a temporary block or Lockdown ended.</p>
+    <p><b>Do this:</b> review the app in <b>Firewall</b> and <b>Apps</b>. Unblock it if it's legitimate.</p></details>
+
+  <details class="help-alert" id="a-device_offline"><summary>Important device offline / back online</summary>
+    <p>A device you marked <b>Important</b> wasn't found by the last scans for the time set at the top of the Network Scanner tab (10 minutes by default). Check that it has power and Wi-Fi, and whether someone unplugged it. For a security camera, an unexpected outage is worth a look. You get a second message when it returns.</p></details>
+  <details class="help-alert" id="a-data_cap"><summary>Monthly data limit</summary>
+    <p>You've used 80% (warning) or 100% (critical) of the monthly limit set in Settings. The Graph tab shows which days used the most; <b>Top apps</b> shows which programs. Big culprits are usually video streaming, game downloads, cloud backups and Windows updates.</p></details>
+  <details class="help-alert" id="a-lan_dns"><summary>Network device looked up a known-bad domain</summary>
+    <p>Another device on your network (not this PC) asked your Pi-hole / AdGuard Home for a domain on a threat feed or your blacklist.</p>
+    <ol>
+      <li>Open <b>DNS → Whole network → Devices</b> and click the device to see what else it looks up.</li>
+      <li>If the alert says it was <b>not</b> blocked, add the domain to your Pi-hole / AdGuard blocklist.</li>
+      <li>For a phone or PC: run a malware scan on it. For a smart device: update its firmware, and factory-reset it if lookups continue.</li>
+      <li>Feeds can occasionally list a shared or parked domain. One lookup of an ad or tracking domain is far less worrying than regular lookups every few minutes.</li>
+    </ol></details>
+  <details class="help-alert" id="a-report"><summary>Weekly report ready</summary>
+    <p>Your weekly summary is ready. Open it from Settings → Reports.</p></details>
+</section>
+
+<section class="help-sec" id="h-ports">
+  <h2>Suspicious ports</h2>
+  <p>A port is like an apartment number on a computer's address: it tells the computer which program a message is for. Some port numbers are favourites of malware, because they're the defaults of hacking tools and remote-control trojans, or of services a home PC shouldn't need.</p>
+  <p>NetSentry checks every connection, including UDP and other protocols from packet capture, every 10 seconds, and alerts you when:</p>
+  <ol>
+    <li>An app <b>connects out</b> to one of the ports below.</li>
+    <li>An app <b>opens one of these to your network</b>, listening on all interfaces: 21 (FTP), 22 (SSH), 23 (Telnet), 1080 (SOCKS proxy), 3128 (HTTP proxy), 3389 (Remote Desktop), 5555 (ADB), 5900 (VNC), 5901 (VNC), 5902 (VNC), 5985 (WinRM), 5986 (WinRM (TLS)), 8888 (HTTP proxy).</li>
+    <li>An app connects to or listens on a port from <b>your own watch list</b> (Settings → Watched ports).</li>
+  </ol>
+  <p class="muted small">Exceptions: Windows' own services (file sharing on 135/139/445 and similar) never alert, and the Tor Browser may use Tor ports. Each alert repeats at most every few hours.</p>
+  <table class="tbl">
+    <thead><tr><th>Port(s)</th><th>Typically used by</th><th>Alert</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">23</td><td>Telnet (unencrypted remote login)</td><td>warning</td></tr>
+      <tr><td class="mono">25</td><td>SMTP direct mail (spam bots)</td><td>warning</td></tr>
+      <tr><td class="mono">1080</td><td>SOCKS proxy</td><td>warning</td></tr>
+      <tr><td class="mono">1177, 5552</td><td>njRAT default</td><td>critical</td></tr>
+      <tr><td class="mono">1337</td><td>&#x27;leet&#x27; backdoor port</td><td>critical</td></tr>
+      <tr><td class="mono">1604</td><td>DarkComet RAT default</td><td>critical</td></tr>
+      <tr><td class="mono">2404</td><td>Remcos RAT default</td><td>critical</td></tr>
+      <tr><td class="mono">3333, 7777, 14444, 45560, 45700</td><td>Crypto-mining pool (Stratum)</td><td>warning</td></tr>
+      <tr><td class="mono">4444</td><td>Metasploit / Meterpreter default</td><td>critical</td></tr>
+      <tr><td class="mono">4445</td><td>Metasploit alt</td><td>critical</td></tr>
+      <tr><td class="mono">4782</td><td>Quasar RAT default</td><td>critical</td></tr>
+      <tr><td class="mono">5555</td><td>Android ADB (remote control of Android devices)</td><td>warning</td></tr>
+      <tr><td class="mono">6606, 7707, 8808</td><td>AsyncRAT default</td><td>critical</td></tr>
+      <tr><td class="mono">6660, 6665, 6666, 6667, 6668, 6669</td><td>IRC (botnet command channels)</td><td>warning</td></tr>
+      <tr><td class="mono">6697</td><td>IRC over TLS</td><td>warning</td></tr>
+      <tr><td class="mono">8333</td><td>Bitcoin node</td><td>info</td></tr>
+      <tr><td class="mono">9001</td><td>Tor relay</td><td>warning</td></tr>
+      <tr><td class="mono">9030</td><td>Tor directory</td><td>warning</td></tr>
+      <tr><td class="mono">9050</td><td>Tor SOCKS</td><td>warning</td></tr>
+      <tr><td class="mono">9051</td><td>Tor control</td><td>warning</td></tr>
+      <tr><td class="mono">9150</td><td>Tor Browser SOCKS</td><td>warning</td></tr>
+      <tr><td class="mono">12345</td><td>NetBus backdoor</td><td>critical</td></tr>
+      <tr><td class="mono">14433</td><td>Crypto-mining pool (Stratum TLS)</td><td>warning</td></tr>
+      <tr><td class="mono">27374</td><td>SubSeven backdoor</td><td>critical</td></tr>
+      <tr><td class="mono">31337</td><td>Back Orifice backdoor</td><td>critical</td></tr>
+    </tbody>
+  </table>
+  <p class="muted small">A match isn't proof of infection; some legitimate software uses these ports. Check which app it is (Apps tab) and its VirusTotal result.</p>
+</section>
+
+<section class="help-sec" id="h-risk">
+  <h2>How the risk score works</h2>
+  <p>Each warning sign adds points. 0–1 is <span class="tag low">OK</span>, 2–3 is <span class="tag medium">MEDIUM</span> and 4+ is <span class="tag high">HIGH</span>. It's a hint for where to look, not proof of infection.</p>
+  <table class="tbl">
+    <thead><tr><th>Sign</th><th class="r">Points</th></tr></thead>
+    <tbody>
+      <tr><td>Not validly signed by its publisher</td><td class="r">+2</td></tr>
+      <tr><td>No version or publisher information</td><td class="r">+1</td></tr>
+      <tr><td>Random-looking file name (e.g. <span class="mono">NetHost1dcc90.exe</span>)</td><td class="r">+1</td></tr>
+      <tr><td>Runs from Temp, Downloads or Public, or sits loose in ProgramData or AppData</td><td class="r">+1</td></tr>
+      <tr><td>A non-browser contacting paste, blog or messaging sites malware uses for instructions</td><td class="r">+2</td></tr>
+      <tr><td>A non-browser contacting throwaway domains (.click, .top, .xyz …)</td><td class="r">+2</td></tr>
+      <tr><td>Talks to a known-bad host (threat feed or your blacklist)</td><td class="r">+3</td></tr>
+      <tr><td>Uses encrypted DNS directly (non-browser)</td><td class="r">+1</td></tr>
+      <tr><td>Beaconing</td><td class="r">+1 signed / +2 unsigned</td></tr>
+      <tr><td>VirusTotal: 1–2 detections / 3 or more</td><td class="r">+2 / +4</td></tr>
+      <tr><td>Uploads far more than it downloads</td><td class="r">+1</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="help-sec" id="h-glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <dt>TCP / UDP</dt><dd>The two main ways data travels. TCP is a reliable "phone call" (websites, email). UDP is fast "postcards" (video calls, games, DNS, QUIC, VPN tunnels).</dd>
+    <dt>QUIC / HTTP3</dt><dd>A newer, faster web protocol over UDP, used by YouTube, Google and many sites.</dd>
+    <dt>SNI</dt><dd>The site name an app announces when opening an encrypted connection. It lets NetSentry name hosts even when DNS is encrypted.</dd>
+    <dt>DNS / DoH</dt><dd>DNS turns names into addresses. DoH (DNS-over-HTTPS) encrypts those lookups. That's fine in browsers, but suspicious when an unknown program does it on its own.</dd>
+    <dt>ASN / Org</dt><dd>The company that owns the network an address belongs to (Google, Amazon, Cloudflare, your ISP …).</dd>
+    <dt>Beaconing</dt><dd>Regular, clock-like check-ins to one server, a hallmark of malware command-and-control.</dd>
+    <dt>DGA</dt><dd>"Domain generation algorithm": malware making up random domain names (e.g. <span class="mono">xk2j9q8vz7w3.top</span>) to find its servers.</dd>
+    <dt>MAC address</dt><dd>A device's hardware ID on your local network. The first half usually identifies the manufacturer, unless the device uses a private (randomized) address.</dd>
+    <dt>ARP spoofing</dt><dd>A device lying about its address to intercept traffic on your local network.</dd>
+    <dt>Evil twin</dt><dd>A fake Wi-Fi network copying your network's name.</dd>
+    <dt>Port</dt><dd>A number (0–65535) that tells a computer which program a message is for, e.g. 443 for HTTPS or 53 for DNS.</dd>
+    <dt>SCTP / DCCP</dt><dd>Less common transport protocols (alternatives to TCP and UDP), mostly used by telecom equipment and some streaming software.</dd>
+    <dt>WebSocket</dt><dd>A long-lived, two-way connection a web page keeps open for live updates (chat, notifications, dashboards).</dd>
+    <dt>Tunnel (GRE, IPIP, 6in4, IPsec)</dt><dd>Traffic wrapped inside other traffic. VPNs are tunnels; IPsec (ESP/AH) is the encrypted kind built into many VPNs and routers.</dd>
+    <dt>OSPF / BGP / RIP / VRRP</dt><dd>Routing protocols: how routers tell each other where networks are. Normal for routers, unusual for a PC.</dd>
+    <dt>RAT</dt><dd>"Remote-access trojan": malware that lets an attacker control a PC remotely. Many use well-known default ports.</dd>
+    <dt>Stratum</dt><dd>The protocol crypto-miners use to talk to mining pools; hidden miners on infected PCs use it.</dd>
+    <dt>Listening port</dt><dd>A "door" a program keeps open for incoming connections.</dd>
+    <dt>Bufferbloat</dt><dd>Lag caused by your router queuing too much data when the line is busy.</dd>
+    <dt>PCAP</dt><dd>The standard file format for captured network packets (opens in Wireshark).</dd>
+    <dt>Npcap</dt><dd>The free Windows driver that lets NetSentry (and Wireshark) capture packets.</dd>
+    <dt>Lockdown</dt><dd>NetSentry's emergency mode: only trusted apps may reach the internet.</dd>
+  </dl>
+</section>
+
+<section class="help-sec" id="h-trouble">
+  <h2>Troubleshooting</h2>
+  <details><summary>"Not running as Administrator" / firewall buttons don't work</summary>
+    <p>Start NetSentry from its shortcut (installed version) or with <span class="mono">run_netsentry.bat</span>. Both ask for Administrator rights. Packet capture, the ARP scan and all firewall features need them.</p></details>
+  <details><summary>"Packet capture failed" or "basic mode"</summary>
+    <ol>
+      <li>Install <a href="https://npcap.com/#download" target="_blank" rel="noopener">Npcap</a> with default options.</li>
+      <li>Reboot.</li>
+      <li>Restart NetSentry as Administrator.</li>
+      <li>In <b>Capture</b>, try a specific adapter instead of Automatic.</li>
+    </ol></details>
+  <details><summary>I only see TCP, not UDP</summary>
+    <p>UDP rows need packet capture (see above). With a VPN on, pick the VPN's adapter in <b>Capture</b>.</p></details>
+  <details><summary>Countries and ASNs are blank</summary>
+    <p>NetSentry downloads the free GeoIP database by itself when it starts and refreshes it monthly. If it stays blank, check your internet connection and restart NetSentry, or run <span class="mono">--update-geoip</span>. <b>Settings → Diagnostics</b> shows the reason.</p></details>
+  <details><summary>Phone or email alerts don't arrive</summary>
+    <p>Press <b>Send a test</b> in Settings; the result says which channel failed and why. For ntfy, check the phone is subscribed to exactly the same topic. For email, most providers need an <i>app password</i> and port 587 with STARTTLS (or 465 with SSL/TLS). Only alerts at or above the chosen level are sent, at most 12 an hour.</p></details>
+  <details><summary>Pi-hole / AdGuard Home won't connect</summary>
+    <p>Use the address you open its web page with, without <span class="mono">/admin</span>, e.g. <span class="mono">http://192.168.1.2</span>. Pi-hole v6 wants the web or app password; v5 wants the API token. If Pi-hole says there are no free sessions, restart it or raise its API session limit.</p></details>
+  <details><summary>Something else isn't working</summary>
+    <p>Run <b>Settings → Diagnostics</b>. Each red or yellow line says what's wrong and how to fix it. <b>Save report</b> to share it when asking for help.</p></details>
+  <details><summary>Threat feeds show "error"</summary>
+    <p>Usually a temporary download problem or a firewall or VPN blocking the feed site. Press <b>Update feeds now</b> in Settings, or run NetSentry with <span class="mono">--update-feeds</span>.</p></details>
+  <details><summary>I turned on Lockdown and can't browse</summary>
+    <p>That's what Lockdown does. Turn it off from the red bar at the top, the tray icon, or <span class="mono">--unlock</span> (see <a href="#" data-help="h-install">command-line options</a>). Before using it again, mark your browser as <b>Trusted</b>.</p></details>
+  <details><summary>Speed test shows "Not measured" or an error</summary>
+    <p>If it says Cloudflare is limiting downloads, wait until the time shown or use the Ookla engine (see <a href="#" data-help="h-speed">Speed Test</a>). Otherwise the reason appears under the dial. A VPN, a corporate network or a strict firewall can refuse the test servers. Try with the VPN off.</p></details>
+  <details><summary>A device name is wrong or missing</summary>
+    <p>Not every device announces a name. Click the device and set a <b>Custom name</b>. NetSentry remembers it by MAC address.</p></details>
+  <details><summary>The tray icon doesn't appear</summary>
+    <p>It needs the <span class="mono">pystray</span> and <span class="mono">pillow</span> packages. Delete the <span class="mono">.venv</span> folder and run <span class="mono">run_netsentry.bat</span> again to reinstall everything.</p></details>
+  <details><summary>Where are the logs and data? How do I reset?</summary>
+    <p>Everything is in <span class="mono">%LOCALAPPDATA%\NetSentry</span>. Errors go to <span class="mono">netsentry.log</span>. Close NetSentry and delete the folder to start fresh. Firewall rules stay until you remove them: Firewall tab → <b>Remove all NetSentry rules…</b>.</p></details>
+</section>
+
+<section class="help-sec" id="h-privacy">
+  <h2>Privacy &amp; safety</h2>
+  <ul>
+    <li>The dashboard only accepts connections from this PC and is protected against other websites controlling it.</li>
+    <li>NetSentry contacts the internet only for:
+      <ul>
+        <li>data downloads (GeoIP, MAC vendors, threat feeds)</li>
+        <li>name lookups of hosts you already talk to</li>
+        <li>speed tests you start</li>
+        <li>VirusTotal fingerprint checks, only if you add a key</li>
+        <li>phone / email alerts, only if you turn them on (only the alert title, unless you tick <i>Include details</i>)</li>
+        <li>your own Pi-hole / AdGuard Home on your network, only if you connect it</li>
+      </ul>
+    </li>
+    <li>Use the scanner and port check only on networks you own.</li>
+    <li>NetSentry is a monitoring tool, not antivirus. Keep Microsoft Defender on.</li>
+  </ul>
+  <p class="muted small">IP geolocation by <a href="https://db-ip.com" target="_blank" rel="noopener">DB-IP</a> (CC BY 4.0). Threat feeds: abuse.ch, FireHOL, Hagezi (see README for licenses). NetSentry is MIT-licensed.</p>
+</section>

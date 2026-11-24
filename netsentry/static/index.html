@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ns-token" content="{{TOKEN}}">
+<title>NetSentry</title>
+<link rel="icon" type="image/png" href="/static/icon.png">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo"></span>NetSentry <span id="ver" class="ver"></span></div>
+  <nav id="tabs">
+    <button data-tab="graph" class="active">Graph</button>
+    <button data-tab="apps">Apps</button>
+    <button data-tab="firewall">Firewall</button>
+    <button data-tab="hosts">Hosts</button>
+    <button data-tab="dns">DNS</button>
+    <button data-tab="conns">Connections</button>
+    <button data-tab="devices">Network Scanner</button>
+    <button data-tab="speed">Speed Test</button>
+    <button data-tab="alerts">Alerts <span id="badge" class="badge hidden">0</span></button>
+    <button data-tab="resources">Resources</button>
+    <button data-tab="capture">Capture</button>
+    <button data-tab="settings">Settings</button>
+    <button data-tab="help">Help</button>
+  </nav>
+  <button id="helpbtn" class="ghost helpbtn" title="Help for this page (F1)">?</button>
+  <button id="theme" class="ghost" title="Theme: auto / light / dark">🌓</button>
+</header>
+<div id="lockbar" class="lockbar hidden"></div>
+<div id="banner" class="banner hidden"></div>
+
+<main>
+<!-- GRAPH -->
+<section id="tab-graph" class="tab active">
+  <div class="toolbar g-toolbar">
+    <label>App <select id="g-app"><option value="">All traffic</option></select></label>
+    <div class="seg" id="g-range" title="Time range">
+      <button data-s="60">1m</button><button data-s="300" class="on">5m</button><button data-s="900">15m</button><button data-s="3600">1h</button>
+      <button data-h="24">24h</button><button data-h="168">7d</button><button data-h="720">30d</button>
+    </div>
+    <div class="seg" id="g-units" title="Units"><button data-u="bytes" class="on">MB/s</button><button data-u="bits">Mbps</button></div>
+    <label class="chk" title="Average neighbouring samples so trends are easier to see"><input type="checkbox" id="g-smooth" checked> Smooth</label>
+    <button id="g-tablebtn" class="ghost-btn" title="Show the numbers as a table">Table</button>
+    <span id="g-range-label" class="muted small"></span>
+  </div>
+
+  <div class="g-stats">
+    <div class="g-stat now"><small>Right now</small>
+      <div><span class="key k-down"></span><b id="s-down">–</b><span class="muted small"> down</span></div>
+      <div><span class="key k-up"></span><b id="s-up">–</b><span class="muted small"> up</span></div></div>
+    <div class="g-stat"><small><span class="key k-down"></span>Download <span class="g-rng"></span></small>
+      <b id="g-dtot">–</b><div class="muted small">avg <span id="g-davg">–</span> · peak <span id="g-dpeak">–</span></div></div>
+    <div class="g-stat"><small><span class="key k-up"></span>Upload <span class="g-rng"></span></small>
+      <b id="g-utot">–</b><div class="muted small">avg <span id="g-uavg">–</span> · peak <span id="g-upeak">–</span></div></div>
+    <div class="g-stat"><small>Since NetSentry started</small><b id="s-tdown">–</b><div class="muted small">downloaded · <span id="s-tup">–</span> uploaded</div></div>
+    <div class="g-stat wide"><small>Internet (WAN) vs local network (LAN)</small><div class="bar"><span id="s-wanbar"></span></div><span id="s-wanlan" class="muted small"></span></div>
+  </div>
+
+  <div class="card g-card">
+    <div class="g-chartwrap"><canvas id="g-chart" aria-label="Download and upload over time"></canvas><div id="g-tip" class="g-tip hidden" role="status"></div></div>
+    <div id="g-table" class="hidden"></div>
+  </div>
+
+  <div class="card g-usage" id="g-usage"><div class="gu-head"><h3>Data used this month <small class="muted" id="gu-range"></small></h3><span id="gu-text" class="small"></span></div>
+    <div class="gu-bar"><span id="gu-fill"></span><i id="gu-proj" title="Projected by the end of the month"></i></div>
+    <div id="gu-days" class="gu-days" role="img"></div><p class="muted small" id="gu-note"></p></div>
+  <div class="grid3">
+    <div class="card"><h3>Top apps (this session)</h3><div id="g-topapps"></div></div>
+    <div class="card"><h3 id="g-top2title">Top services</h3><div id="g-services"></div></div>
+    <div class="card"><h3>Protocols</h3><div id="g-protos"></div></div>
+  </div>
+</section>
+
+<!-- APPS -->
+<section id="tab-apps" class="tab">
+  <div class="toolbar">
+    <input id="a-search" type="search" placeholder="Search apps, hosts…">
+    <label class="chk"><input type="checkbox" id="a-active"> Active only</label>
+    <label class="chk"><input type="checkbox" id="a-risky"> Needs a look</label>
+    <span class="muted small">Click a row for details, VirusTotal and beaconing info.</span>
+  </div>
+  <table class="tbl" id="a-table">
+    <thead><tr><th>Risk</th><th>App</th><th>In</th><th>Out</th><th>Publisher / version</th><th>Signature</th><th>VirusTotal</th><th>Hosts</th><th class="r">↓</th><th class="r">↑</th><th>Actions</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<!-- FIREWALL -->
+<section id="tab-firewall" class="tab">
+  <div class="grid2">
+    <div class="card">
+      <h3>Lockdown</h3>
+      <p class="muted small">Blocks <b>all</b> outbound connections except apps you mark <b>Trusted</b> (Apps tab → details), Windows networking services and NetSentry itself. Great when you suspect an infection. Undo any time here, from the tray icon, or with the <span class="mono">--unlock</span> command-line option.</p>
+      <div class="row"><select id="fw-lkdur"><option value="">Until I turn it off</option><option value="15">15 minutes</option><option value="60">1 hour</option><option value="240">4 hours</option></select>
+        <button id="fw-lock" class="danger">Turn lockdown ON</button><span id="fw-lkstate" class="muted"></span></div>
+      <h3>New apps</h3>
+      <label>When an app connects for the first time
+        <select id="fw-mode"><option value="off">Allow it (alert only)</option><option value="block_new">Block it until I allow it</option></select></label>
+      <p id="fw-status" class="muted small"></p>
+    </div>
+    <div class="card">
+      <h3>Block a domain, IP or country</h3>
+      <div class="row">
+        <select id="fw-kind"><option value="block_domain">Domain</option><option value="block_ip">IP / CIDR</option><option value="block_country">Country code</option></select>
+        <input id="fw-target" placeholder="e.g. barnfabric.click · 45.9.148.0/22 · RU">
+        <select id="fw-dur"><option value="">Permanently</option><option value="60">1 hour</option><option value="1440">24 hours</option><option value="10080">7 days</option></select>
+        <button id="fw-add" class="primary">Block</button>
+      </div>
+      <p class="muted small">Domains are re-resolved every minute so new IPs get blocked too. Domains on shared CDNs (e.g. Cloudflare) may also block other sites on the same IPs. Country blocking needs the GeoIP database.</p>
+      <h3>Trusted apps <small class="muted">(allowed during lockdown)</small></h3>
+      <div id="fw-trusted" class="small"></div>
+    </div>
+  </div>
+  <div class="card"><h3>Apps</h3>
+    <div class="toolbar"><input id="fw-asearch" type="search" placeholder="Search apps…">
+      <label class="chk"><input type="checkbox" id="fw-aonly"> Only apps with a rule or policy</label>
+      <span class="muted small">Use the menu to allow, block (for a while, or internet only), trust, ignore, watch, investigate or end an app.</span></div>
+    <table class="tbl" id="fw-apps"><thead><tr><th>App</th><th>Risk</th><th class="r">Traffic</th><th>Last seen</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  <div class="card"><h3>Active NetSentry rules</h3>
+    <table class="tbl" id="fw-rules"><thead><tr><th>Type</th><th>Target</th><th>Created</th><th>Expires</th><th></th></tr></thead><tbody></tbody></table>
+    <p class="muted small">Temporary blocks end on time even if NetSentry is closed: each one has a Windows scheduled task (under Task Scheduler → NetSentry) that removes it, and runs at the next start-up if the PC was off.</p>
+    <div class="row"><button id="fw-removeall" class="danger ghost-btn">Remove all NetSentry rules…</button>
+      <span class="muted small">Turns Lockdown off and deletes every rule NetSentry ever added to Windows Firewall, including leftovers. Use it before you stop using NetSentry. Command line: <span class="mono">--remove-rules</span>.</span></div></div>
+</section>
+
+<!-- HOSTS -->
+<section id="tab-hosts" class="tab">
+  <div class="grid2 wide-left">
+    <div>
+      <div class="toolbar"><input id="h-search" type="search" placeholder="Search IP, domain, ASN, country…">
+        <label class="chk"><input type="checkbox" id="h-wan" checked> Internet only</label>
+        <label class="chk"><input type="checkbox" id="h-fav"> Favorites</label>
+        <label class="chk"><input type="checkbox" id="h-bad"> Flagged only</label></div>
+      <table class="tbl" id="h-table"><thead><tr><th></th><th>Host</th><th>Country</th><th>ASN / Org</th><th>Apps</th><th>Services</th><th class="r">↓</th><th class="r">↑</th><th></th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card"><h3>Traffic by country</h3><div id="h-countries"></div>
+      <p class="muted small" id="geo-note"></p>
+      <p class="muted small">IP geolocation by <a href="https://db-ip.com" target="_blank" rel="noopener">DB-IP</a></p></div>
+  </div>
+</section>
+
+<!-- DNS -->
+<section id="tab-dns" class="tab">
+  <div class="toolbar"><div class="seg" id="dn-src" title="Whose DNS lookups to show"><button data-s="pc" class="on">This PC</button><button data-s="net">Whole network</button></div>
+    <input id="dn-search" type="search" placeholder="Search domains, apps, IPs…">
+    <select id="dn-client" class="hidden"><option value="">All devices</option></select>
+    <label class="chk"><input type="checkbox" id="dn-flag"> Flagged only</label>
+    <div class="seg" id="dn-view"><button data-v="domains" class="on">Domains</button><button data-v="devices" class="netonly hidden">Devices</button><button data-v="log">Live log</button></div>
+    <span id="dn-count" class="muted small"></span></div>
+  <table class="tbl fixed domains" id="dn-table"><colgroup></colgroup><thead></thead><tbody></tbody></table>
+  <div id="dn-netnote" class="card small hidden"></div>
+  <p class="muted small" id="dn-foot">Names come from DNS answers, TLS/QUIC server names (SNI — works even when an app uses encrypted DNS), and the Windows DNS cache.</p>
+</section>
+
+<!-- CONNECTIONS -->
+<section id="tab-conns" class="tab">
+  <div class="toolbar"><input id="c-search" type="search" placeholder="Filter connections…">
+    <label>Type <select id="c-proto">
+      <option value="">All</option><option value="TCP">TCP</option><option value="UDP">UDP</option><option value="QUIC">QUIC / HTTP3</option>
+      <option value="WebSocket">WebSocket</option><option value="ICMP">ICMP / ICMPv6</option><option value="SCTP">SCTP</option><option value="DCCP">DCCP</option>
+      <option value="Tunnel">Tunnels (GRE, IPIP, IPsec, WireGuard, L2TP…)</option><option value="Routing">Routing (OSPF, BGP, RIP, VRRP…)</option>
+    </select></label>
+    <label class="chk"><input type="checkbox" id="c-est" checked> Active only</label>
+    <label class="chk"><input type="checkbox" id="c-listen"> Show listening ports</label>
+    <span id="c-count" class="muted small"></span></div>
+  <div id="c-note" class="card small hidden"></div>
+  <table class="tbl" id="c-table"><thead><tr><th data-sort="app">App</th><th data-sort="proto">Proto</th><th data-sort="service">Service</th><th data-sort="local">Local</th><th data-sort="remote">Remote</th><th data-sort="domain">Domain</th><th data-sort="country">Country</th><th data-sort="state">State</th><th data-sort="dir">Dir</th><th data-sort="traffic" class="r">Traffic ↓ / ↑</th></tr></thead><tbody></tbody></table>
+</section>
+
+<!-- DEVICES -->
+<section id="tab-devices" class="tab">
+  <div class="toolbar">
+    <span id="d-net" class="pill"></span>
+    <button id="d-scan" class="primary">Scan</button><span id="d-when" class="muted"></span>
+    <input id="d-search" type="search" placeholder="Search devices…">
+    <label>Auto-scan <select id="d-auto"><option value="0">Off</option><option value="2">2 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="60">1 h</option></select></label>
+    <label title="For devices you mark Important">Offline alert after <select id="d-offline"><option value="5">5 min</option><option value="10">10 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="240">4 h</option></select></label>
+  </div>
+  <table class="tbl" id="d-table"><thead><tr><th></th><th>Type</th><th>Name</th><th>Model / vendor</th><th>IP</th><th>MAC</th><th>Last seen</th><th>First seen</th><th></th></tr></thead><tbody></tbody></table>
+  <div class="card"><h3>Wi-Fi networks around you <small class="muted">(evil-twin check)</small></h3><div id="d-wifi" class="muted">Windows only.</div></div>
+</section>
+
+<!-- SPEED TEST -->
+<section id="tab-speed" class="tab">
+  <div class="grid2 speedgrid">
+    <div class="card center">
+      <canvas id="sp-gauge" class="gauge"></canvas>
+      <div id="sp-phase" class="muted">Ready</div>
+      <div class="progress"><span id="sp-prog"></span></div>
+      <div class="row center"><select id="sp-engine"><option value="cloudflare">Cloudflare (built-in)</option><option value="ookla">Ookla Speedtest CLI</option></select>
+        <button id="sp-go" class="go">GO</button></div>
+      <p class="muted small" id="sp-server"></p>
+      <div id="sp-limit" class="sp-limit small hidden" role="status"></div>
+    </div>
+    <div class="card">
+      <div class="sp-cards">
+        <div class="sp"><small>⬇ Download</small><b id="sp-down">–</b><span id="sp-downunit">Mbps</span><em id="sp-downnote" class="sp-note hidden"></em></div>
+        <div class="sp"><small>⬆ Upload</small><b id="sp-up">–</b><span>Mbps</span></div>
+        <div class="sp"><small>Ping (idle)</small><b id="sp-ping">–</b><span>ms</span></div>
+        <div class="sp"><small>Jitter</small><b id="sp-jit">–</b><span>ms</span></div>
+        <div class="sp"><small>Latency under load</small><b id="sp-load">–</b><span>ms ↓ / ↑</span></div>
+        <div class="sp"><small>Bufferbloat grade</small><b id="sp-grade">–</b><span id="sp-gradetxt"></span></div>
+      </div>
+      <p class="muted small" id="sp-isp"></p>
+    </div>
+  </div>
+  <div class="card" id="pv-card"><div class="pv-head"><h3>Measured from your own traffic <small class="muted">no test needed · no extra data used</small></h3>
+      <span id="pv-now" class="small muted"></span></div>
+    <div class="pv-tiles">
+      <div class="sp"><small>Fastest download today</small><b id="pv-down">–</b><span>Mbps</span><em id="pv-downsub" class="pv-sub"></em></div>
+      <div class="sp"><small>Fastest upload today</small><b id="pv-up">–</b><span>Mbps</span><em id="pv-upsub" class="pv-sub"></em></div>
+      <div class="sp"><small>Ping to sites you use · last hour</small><b id="pv-ping">–</b><span>ms</span><em id="pv-pingsub" class="pv-sub"></em></div>
+    </div>
+    <div class="sp-multi"><div><small class="muted">Fastest download each day</small><div class="chartbox mini2"><canvas id="pv-cd"></canvas></div></div>
+      <div><small class="muted">Fastest upload each day</small><div class="chartbox mini2"><canvas id="pv-cu"></canvas></div></div>
+      <div><small class="muted">Ping to sites you use, each day (median)</small><div class="chartbox mini2"><canvas id="pv-cp"></canvas></div></div></div>
+    <p class="muted small" id="pv-note">“Fastest” is the highest speed your connection actually reached for 10 seconds straight during normal use (downloads, streaming, updates). It shows your line is <i>at least</i> this fast; everyday browsing rarely uses full speed, so press GO when you want your plan's maximum. Ping is timed from the first reply of each website or app server you connect to. NetSentry's own speed tests are left out.</p>
+  </div>
+  <div class="card"><h3>History</h3>
+    <div class="sp-multi"><div><small class="muted">Download</small><div class="chartbox mini2"><canvas id="sp-hist"></canvas></div></div>
+      <div><small class="muted">Upload</small><div class="chartbox mini2"><canvas id="sp-histu"></canvas></div></div>
+      <div><small class="muted">Ping, idle vs under load</small><div class="chartbox mini2"><canvas id="sp-histp"></canvas></div></div></div>
+    <table class="tbl fixed" id="sp-table"><colgroup><col class="w-when"><col class="w-eng"><col class="w-num"><col class="w-num"><col class="w-num"><col class="w-num"><col class="w-bloat"><col class="w-srv"></colgroup>
+      <thead><tr><th>When</th><th>Engine</th><th class="r">Down (Mbps)</th><th class="r">Up (Mbps)</th><th class="r">Ping (ms)</th><th class="r">Jitter (ms)</th><th class="c">Bloat</th><th>Server</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- ALERTS -->
+<section id="tab-alerts" class="tab">
+  <div class="grid2 wide-left">
+    <div>
+      <div class="toolbar"><button id="al-read">Mark all read</button>
+        <select id="al-sev"><option value="">All severities</option><option value="critical">Critical</option><option value="warning">Warning</option><option value="info">Info</option></select></div>
+      <div id="al-list"></div>
+    </div>
+    <div class="card"><h3>Monitors</h3><div id="al-mon"></div>
+      <label class="chk"><input type="checkbox" id="al-desktop"> Desktop notifications</label>
+      <h3>Autostart entries</h3><div id="al-auto" class="small mono"></div></div>
+  </div>
+</section>
+
+<!-- RESOURCES -->
+<section id="tab-resources" class="tab">
+  <div class="res-grid">
+    <div class="card"><h3>CPU <b id="r-cpu"></b></h3><canvas class="mini" id="r-cpuc"></canvas></div>
+    <div class="card"><h3>Memory <b id="r-mem"></b></h3><canvas class="mini" id="r-memc"></canvas></div>
+    <div class="card"><h3>Disk <b id="r-disk"></b></h3><canvas class="mini" id="r-diskc"></canvas></div>
+    <div class="card"><h3>GPU <b id="r-gpu"></b></h3><canvas class="mini" id="r-gpuc"></canvas></div>
+  </div>
+  <div class="card"><h3>Top processes</h3><table class="tbl" id="r-top"><thead><tr><th>Process</th><th>PID</th><th class="r">CPU %</th><th class="r">Memory</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- CAPTURE -->
+<section id="tab-capture" class="tab">
+  <div class="grid2">
+    <div class="card">
+      <h3>Live capture</h3>
+      <p id="cap-state" class="muted"></p>
+      <label class="block">Network adapter <select id="cap-iface"></select></label>
+      <label class="block">BPF filter <input id="cap-bpf" placeholder="e.g. tcp port 443 or host 192.168.1.10"></label>
+      <div class="row"><button id="cap-start" class="primary">Start / restart</button><button id="cap-stop">Pause</button>
+        <button id="cap-export">Export PCAP</button></div>
+      <p class="muted small">Keeps the last 20,000 packets in memory for export. PCAP files open in Wireshark or Sniffnet.</p>
+    </div>
+    <div class="card">
+      <h3>Analyze a PCAP file</h3>
+      <input type="file" id="cap-file" accept=".pcap,.pcapng,.cap">
+      <button id="cap-import">Analyze</button>
+      <div id="cap-report"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="tab-settings" class="tab">
+  <div class="grid2">
+    <div>
+      <div class="card"><h3>Status</h3><div id="st-status" class="small"></div></div>
+      <div class="card" id="diag-card"><h3>Diagnostics</h3>
+        <p class="muted small">Checks the parts that depend on your PC: Administrator rights, Npcap, Windows Firewall, scheduled tasks, tray, Wi-Fi, GPU counters and data files. The report never includes API keys or passwords.</p>
+        <div class="row"><button id="dg-run" class="primary">Run diagnostics</button><button id="dg-save" class="ghost-btn" disabled>Save report</button><button id="dg-copy" class="ghost-btn" disabled>Copy report</button></div>
+        <ul id="dg-list" class="diag"></ul></div>
+      <div class="card"><h3>Phone &amp; email alerts</h3>
+        <p class="muted small">Get important alerts when you're away from the PC. Only the alert title is sent unless you tick “include details”.</p>
+        <label class="chk"><input type="checkbox" id="nt-on"> Send alerts to my phone / email</label>
+        <label>Send <select id="nt-sev"><option value="critical">critical alerts only</option><option value="warning">warnings and critical alerts</option></select></label>
+        <label class="chk"><input type="checkbox" id="nt-details"> Include details (IP addresses, app paths)</label>
+        <details class="sub"><summary><label class="chk inline"><input type="checkbox" id="nt-ntfy-on"> ntfy (free push app)</label></summary>
+          <p class="muted small">Install <b>ntfy</b> on your phone (Android / iPhone), tap +, and subscribe to the topic below. Anyone who knows the topic name can read it, so keep the random name.</p>
+          <label class="block">Server <input id="nt-ntfy-server" placeholder="https://ntfy.sh"></label>
+          <label class="block">Topic <input id="nt-ntfy-topic" class="mono" placeholder="created when you turn ntfy on"></label>
+          <label class="block">Access token (only for a protected server) <input id="nt-ntfy-token" type="password" autocomplete="off"></label></details>
+        <details class="sub"><summary><label class="chk inline"><input type="checkbox" id="nt-po-on"> Pushover</label></summary>
+          <label class="block">User key <input id="nt-po-user" type="password" autocomplete="off"></label>
+          <label class="block">Application token (create an app at pushover.net) <input id="nt-po-token" type="password" autocomplete="off"></label></details>
+        <details class="sub"><summary><label class="chk inline"><input type="checkbox" id="nt-em-on"> Email</label></summary>
+          <div class="row"><label>SMTP server <input id="nt-em-host" placeholder="smtp.gmail.com"></label><label>Port <input id="nt-em-port" type="number" min="1" max="65535" style="width:80px"></label>
+            <label>Security <select id="nt-em-sec"><option value="starttls">STARTTLS</option><option value="ssl">SSL/TLS</option><option value="none">none</option></select></label></div>
+          <label class="block">Username <input id="nt-em-user" autocomplete="off"></label>
+          <label class="block">Password (Gmail / Outlook: an <i>app password</i>) <input id="nt-em-pass" type="password" autocomplete="off"></label>
+          <label class="block">Send to <input id="nt-em-to" placeholder="you@example.com"></label></details>
+        <div class="row"><button id="nt-save" class="primary">Save</button><button id="nt-test" class="ghost-btn">Send a test</button><span id="nt-state" class="muted small"></span></div>
+        <p class="muted small">Saved passwords and keys are never shown again; leave a field empty to keep it. At most 12 messages an hour are sent.</p></div>
+
+
+
+      <div class="card"><h3>Background &amp; startup</h3>
+        <label class="chk"><input type="checkbox" id="st-startup"> Start NetSentry (tray icon) when I sign in to Windows</label>
+        <div class="row">Open NetSentry in
+          <label class="chk inline"><input type="radio" name="st-ui" value="window" id="st-ui-window"> its own window</label>
+          <label class="chk inline"><input type="radio" name="st-ui" value="browser" id="st-ui-browser"> a web-browser tab</label></div>
+        <p class="muted small">The window uses the Microsoft Edge engine built into Windows, with its own separate profile. Closing it keeps NetSentry running in the tray; reopen it from the tray icon or the Start menu.</p>
+        <p class="muted small">Needs <span class="mono">pystray</span> + <span class="mono">pillow</span> (installed by run_netsentry.bat).</p>
+        <label>Keep traffic history for <select id="st-hist"><option>7</option><option>30</option><option>90</option><option>365</option></select> days</label></div>
+      <div class="card"><h3>Reports &amp; exports</h3>
+        <div class="row"><a id="rp-7" class="btn" target="_blank" rel="noopener">Last 7 days report</a><a id="rp-30" class="btn" target="_blank" rel="noopener">Last 30 days</a></div>
+        <div class="row" id="ex-links"></div></div>
+      <div class="card"><h3>Speed test</h3>
+        <label>Run automatically <select id="st-sphours"><option value="0">Never</option><option value="1">Every hour</option><option value="6">Every 6 hours</option><option value="24">Daily</option></select></label>
+        <label>using <select id="st-spengine"><option value="cloudflare">Cloudflare</option><option value="ookla">Ookla CLI</option></select></label>
+        <label class="chk"><input type="checkbox" id="st-ookla"> I accept Ookla's <a href="https://www.speedtest.net/about/eula" target="_blank" rel="noopener">EULA</a> &amp; <a href="https://www.speedtest.net/about/privacy" target="_blank" rel="noopener">privacy policy</a> (personal, non-commercial use)</label>
+        <p class="muted small" id="st-ooklanote"></p></div>
+    </div>
+    <div>
+      <div class="card"><h3>Threat intelligence feeds</h3><div id="st-feeds"></div>
+        <div class="row"><input id="st-tfkey" placeholder="ThreatFox Auth-Key (free at auth.abuse.ch)"><button id="st-tfsave">Save key</button><button id="st-fupd">Update feeds now</button></div></div>
+      <div class="card"><h3>VirusTotal</h3>
+        <p class="muted small">Optional free API key (<a href="https://www.virustotal.com/gui/join-us" target="_blank" rel="noopener">sign up</a>). Only the SHA-256 hash of each networked program is looked up — files are never uploaded. Free tier: 4 lookups/minute.</p>
+        <div class="row"><input id="st-vtkey" type="password" placeholder="VirusTotal API key"><button id="st-vtsave">Save</button><span id="st-vtstate" class="muted small"></span></div></div>
+      <div class="card"><h3>Upload alerts</h3>
+        <label>Alert when an app uploads more than <input id="st-upmb" type="number" min="1" style="width:90px"> MB in 10 minutes (and 3× more than it downloads)</label>
+        <p class="muted small">Ignore these apps (one per line, part of the name or path):</p>
+        <textarea id="st-upallow" rows="5" spellcheck="false"></textarea><div class="row"><button id="st-upsave">Save</button></div></div>
+      <div class="card"><h3>Watched ports</h3>
+        <p class="muted small">NetSentry already watches a built-in list of suspicious ports (backdoors, remote-access trojans, Tor, IRC botnets, mining pools; see Help → Suspicious ports). Add your own, one per line: <span class="mono">8080 My label</span>, <span class="mono">5000/udp Game server</span> or <span class="mono">6000-6010 X11</span>. You'll be alerted when an app connects to or listens on them.</p>
+        <textarea id="st-watch" rows="5" spellcheck="false" placeholder="e.g. 2222 SSH on odd port"></textarea><div class="row"><button id="st-watchsave">Save</button></div></div>
+      <div class="card"><h3>Your own blacklist</h3>
+        <p class="muted small">IPs, CIDR ranges or domains (subdomains match), one per line. # comments ignored.</p>
+        <textarea id="st-bl" rows="8" spellcheck="false"></textarea>
+        <div class="row"><input type="file" id="st-blfile" accept=".txt,.csv,.list,.netset"><button id="st-blsave" class="primary">Save blacklist</button><span id="st-blcount" class="muted"></span></div></div>
+      <div class="card"><h3>Network-wide DNS (Pi-hole / AdGuard Home)</h3>
+        <p class="muted small">NetSentry only sees this PC's traffic. If your network uses <b>Pi-hole</b> or <b>AdGuard Home</b>, NetSentry can read its query log to show what every device looks up (DNS tab → Whole network) and alert when one looks up a known-bad domain. Read-only. See Help → Network-wide DNS for set-up.</p>
+        <div class="row"><label>Source <select id="nd-src"><option value="none">Off</option><option value="pihole">Pi-hole (v6 or v5)</option><option value="adguard">AdGuard Home</option></select></label></div>
+        <label class="block">Address <input id="nd-url" placeholder="http://192.168.1.2  (Pi-hole: no /admin)"></label>
+        <label class="block nd-ag">Username (AdGuard Home) <input id="nd-user" autocomplete="off"></label>
+        <label class="block">Password <span class="muted small">(Pi-hole v6: web password or an app password · v5: API token)</span> <input id="nd-pass" type="password" autocomplete="off"></label>
+        <div class="row"><button id="nd-save" class="primary">Save &amp; connect</button><span id="nd-state" class="muted small"></span></div></div>
+      <div class="card"><h3>Monthly data limit</h3>
+        <p class="muted small">For internet plans with a data cap. NetSentry warns at 80% and 100%. The Graph tab shows this month's usage either way.</p>
+        <div class="row"><label>Limit <input id="cap-gb" type="number" min="0" step="1" style="width:100px"> GB <span class="muted small">(0 = no limit)</span></label>
+          <label>Month starts on day <input id="cap-day" type="number" min="1" max="28" style="width:70px"></label></div>
+        <label>Count <select id="cap-count"><option value="wan">internet traffic only (needs packet capture)</option><option value="all">all traffic on this PC</option></select></label>
+        <div class="row"><button id="cap-save" class="primary">Save</button></div></div>
+      <div class="card"><h3>Backup &amp; restore settings</h3>
+        <p class="muted small">Saves your settings, firewall blocks, trusted / ignored / watched apps, device names and flags to a file. Restore it after a reinstall or on a new PC. Traffic history and alerts are not included.</p>
+        <label class="chk"><input type="checkbox" id="bk-secrets"> Include API keys and passwords (keep that file private)</label>
+        <div class="row"><button id="bk-export" class="primary">Save backup…</button><label class="btn">Restore from file…<input type="file" id="bk-file" accept=".json,application/json" class="hidden"></label></div>
+        <p id="bk-state" class="muted small"></p></div>
+    </div>
+  </div>
+</section>
+<!-- HELP -->
+<section id="tab-help" class="tab">
+  <div class="help-layout">
+    <nav class="help-toc card">
+      <input id="help-search" type="search" placeholder="Search help…">
+      <a href="#" data-help="h-start">Getting started</a>
+      <div class="toc-h">Tabs</div>
+      <a href="#" data-help="h-graph">Graph</a><a href="#" data-help="h-apps">Apps</a><a href="#" data-help="h-actions">↳ App actions</a><a href="#" data-help="h-firewall">Firewall</a>
+      <a href="#" data-help="h-hosts">Hosts</a><a href="#" data-help="h-dns">DNS</a><a href="#" data-help="h-netdns">↳ Network-wide DNS</a><a href="#" data-help="h-conns">Connections</a>
+      <a href="#" data-help="h-devices">Network Scanner</a><a href="#" data-help="h-speed">Speed Test</a><a href="#" data-help="h-capture">Capture</a>
+      <a href="#" data-help="h-resources">Resources</a><a href="#" data-help="h-settings">Settings</a><a href="#" data-help="h-install">Installing &amp; updating</a>
+      <div class="toc-h">Reference</div>
+      <a href="#" data-help="h-alerts">Alerts &amp; what to do</a><a href="#" data-help="h-ports">Suspicious ports</a><a href="#" data-help="h-risk">Risk score</a>
+      <a href="#" data-help="h-glossary">Glossary</a><a href="#" data-help="h-trouble">Troubleshooting</a><a href="#" data-help="h-privacy">Privacy &amp; safety</a>
+      <p class="muted small" id="help-version"></p>
+    </nav>
+    <div id="help-body" class="help-body card"><p class="muted">Loading help…</p></div>
+  </div>
+</section>
+</main>
+
+<div id="modal" class="modal hidden"><div class="modal-box"><button class="x" id="modal-x">×</button><div id="modal-body"></div></div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

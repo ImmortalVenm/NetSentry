@@ -1,0 +1,29 @@
+# Builds NetSentry.exe and the installer on GitHub's Windows runners (if you keep NetSentry in a GitHub repo).
+name: build-windows
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt "pyinstaller>=6.10,<7"
+      - run: python packaging/make_version_info.py
+      - run: python packaging/make_icons.py
+      - run: python -m PyInstaller --noconfirm --clean --distpath dist --workpath build packaging/netsentry.spec
+      - name: Installer (Inno Setup is preinstalled on windows-latest)
+        shell: pwsh
+        run: |
+          $v = python -c "import netsentry; print(netsentry.__version__)"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DMyAppVersion=$v" packaging\installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NetSentry-windows
+          path: |
+            dist/NetSentry-Setup-*.exe
+            dist/NetSentry/
