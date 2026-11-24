@@ -1,5 +1,15 @@
 # What's new in NetSentry
 
+## 3.1.3
+
+**Capture tab fixes**
+- Analyzing a PCAP file no longer ends in "Failed to fetch":
+  - Large files are read a little at a time instead of all at once, which could use several GB of memory and stop NetSentry.
+  - Very large captures are analysed up to 2 million packets or 2 minutes, and the report says so.
+  - Files over 300 MB get a clear message before uploading.
+- **Start / restart** with a mistyped filter or a missing adapter now says exactly what's wrong and keeps capture running on the previous settings. Before, it switched capture off and saved the bad setting.
+- If NetSentry doesn't answer at all, every tab now says so in plain words instead of "Failed to fetch".
+
 ## 3.1.2
 
 **App window**

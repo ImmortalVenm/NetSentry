@@ -75,6 +75,10 @@ def _reveal(exe: str):
 def create_app(ctx, port):
     app = Flask(__name__, static_folder=None)
     app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD
+
+    @app.errorhandler(413)
+    def too_large(_e):
+        return jsonify(error=f"That file is larger than {MAX_UPLOAD // 1048576} MB, the most NetSentry analyses at once."), 413
     token = secrets.token_urlsafe(32)
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
     mon, alerts, fw, scanner, res, db = ctx["monitor"], ctx["alerts"], ctx["firewall"], ctx["scanner"], ctx["resources"], ctx["db"]
@@ -247,8 +251,9 @@ def create_app(ctx, port):
         elif act == "resume":
             mon.pause(False)
         else:
-            mon.start_capture(d.get("iface") or None, (d.get("bpf") or "").strip()[:500])
-        return jsonify(ok=mon.sniffing, error=mon.sniff_error)
+            started = mon.start_capture(d.get("iface") or None, (d.get("bpf") or "").strip()[:500])
+            return jsonify(ok=bool(started), sniffing=mon.sniffing, error=mon.sniff_error)
+        return jsonify(ok=mon.sniffing, sniffing=mon.sniffing, error=mon.sniff_error)
 
     @app.get("/api/pcap/export")
     def pcap_export():

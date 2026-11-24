@@ -37,7 +37,7 @@ log = logging.getLogger("netsentry.monitor")
 
 try:
     from scapy.all import (ARP, BOOTP, DHCP, DNS, IP, TCP, UDP, AsyncSniffer, Ether, IPv6,  # type: ignore
-                           rdpcap, wrpcap)
+                           PcapReader, rdpcap, wrpcap)
     HAVE_SCAPY = True
 except Exception:
     HAVE_SCAPY = False
@@ -128,6 +128,10 @@ class HostStat:
         self.first_seen = self.last_seen = time.time()
 
 
+MAX_ANALYZE_PACKETS = 2_000_000
+MAX_ANALYZE_SECONDS = 120
+
+
 class Monitor:
     def __init__(self, db, alerts, firewall, scanner, resources, vt=None, pcap_buffer=20000):
         self.db, self.alerts, self.fw, self.scanner, self.res, self.vt = db, alerts, firewall, scanner, resources, vt
@@ -196,13 +200,30 @@ class Monitor:
             out.append({"name": name, "ips": ips, "up": bool(st and st.isup), "speed": st.speed if st else 0})
         return out
 
-    def start_capture(self, iface=None, bpf=""):
+    def start_capture(self, iface=None, bpf="", _fallback=True):
+        """Start (or restart) capture. If the new adapter/filter doesn't work, go back to the settings that
+        did, so one typo doesn't leave capture off - and don't save settings that failed."""
+        prev = (self.iface, self.bpf, self.sniffing)
         self.stop_capture()
         self.paused = False
         self.iface, self.bpf = iface or None, bpf or ""
-        self.db.set_setting("iface", self.iface)
-        self.db.set_setting("bpf", self.bpf)
         self.sniff_error = None
+        ok = self._start_sniffer()
+        if ok:
+            self.db.set_setting("iface", self.iface)
+            self.db.set_setting("bpf", self.bpf)
+            return True
+        err = self.sniff_error
+        if _fallback and prev[2] and (prev[0], prev[1]) != (self.iface, self.bpf):
+            self.iface, self.bpf = prev[0], prev[1]
+            if self._start_sniffer():
+                where = self.iface or "the automatic adapter"
+                self.sniff_error = f"{err} Capture is still running on {where}" + (f" with filter '{self.bpf}'." if self.bpf else ".")
+                return False
+        self.sniff_error = err
+        return False
+
+    def _start_sniffer(self):
         if not HAVE_SCAPY:
             self.sniff_error = "Scapy not installed - running in basic mode (pip install scapy, and install Npcap on Windows)."
             return False
@@ -218,8 +239,20 @@ class Monitor:
             log.info("Packet capture started on %s (filter: %s)", self.iface or "default interface", self.bpf or "none")
             return True
         except Exception as e:
+            try:
+                if self.sniffer:
+                    self.sniffer.stop()
+            except Exception:
+                pass
             self.sniffer = None
-            self.sniff_error = f"Packet capture failed: {e}. Is Npcap installed? Basic mode active."
+            msg = str(e).strip().rstrip("!. ")
+            low = msg.lower()
+            if self.bpf and ("filter" in low or "syntax" in low or "bpf" in low):
+                self.sniff_error = f"The filter '{self.bpf}' isn't valid ({msg})."
+            elif self.iface and ("not found" in low or "no such device" in low or "interface" in low):
+                self.sniff_error = f"Adapter '{self.iface}' wasn't found ({msg})."
+            else:
+                self.sniff_error = f"Packet capture failed: {msg}. Is Npcap installed? Basic mode active."
             log.warning(self.sniff_error)
             return False
 
@@ -1000,62 +1033,84 @@ class Monitor:
         """Offline Sniffnet-style report for an imported PCAP file (with SNI/QUIC names)."""
         if not HAVE_SCAPY:
             raise RuntimeError("Scapy is required for PCAP import")
-        pkts = rdpcap(path)
         hosts = defaultdict(lambda: {"bytes": 0, "packets": 0, "services": Counter()})
         services, protos = Counter(), Counter()
         names: dict[str, str] = {}
         quic = QuicSniTracker()
         first = last = None
         timeline = defaultdict(int)
-        for p in pkts:
-            n = len(p)
-            t = float(p.time)
-            first = t if first is None else min(first, t)
-            last = t if last is None else max(last, t)
-            timeline[int(t)] += n
-            if DNS in p and p[DNS].qr == 1:
-                try:
-                    d = p[DNS]
-                    qd = d.qd[0] if isinstance(d.qd, list) and d.qd else d.qd
-                    rrs = d.an if isinstance(d.an, list) else [d.an[i] for i in range(d.ancount or 0)]
-                    for rr in rrs or []:
-                        if getattr(rr, "type", None) in (1, 28):
-                            names.setdefault(str(rr.rdata), (qd.qname if qd is not None else rr.rrname).decode().rstrip("."))
-                except Exception:
-                    pass
-            ipl = p[IP] if IP in p else p[IPv6] if IPv6 in p else None
-            if ipl is None:
-                protos["ARP" if ARP in p else "Other L2"] += n
-                continue
-            if TCP in p:
-                proto, sp, dp = "TCP", p[TCP].sport, p[TCP].dport
-                raw = bytes(p[TCP].payload)
-                if raw[:1] == b"\x16":
-                    sni = sni_from_tls_record(raw)
-                    if sni:
-                        names[ipl.dst] = sni
-            elif UDP in p:
-                proto, sp, dp = "UDP", p[UDP].sport, p[UDP].dport
-                if dp == 443:
-                    sni = quic.feed(bytes(p[UDP].payload))
-                    if sni:
-                        names[ipl.dst] = sni
-            else:
-                proto, sp, dp = IP_PROTOS.get(getattr(ipl, "proto", getattr(ipl, "nh", 0)), "Other IP"), 0, 0
-            svc = service_for(sp, dp, proto) if proto in ("TCP", "UDP") else proto
-            protos["QUIC" if svc.startswith("QUIC") else proto] += n
-            services[svc] += n
-            for ip in (ipl.src, ipl.dst):
-                if not is_private(ip):
-                    hosts[ip]["bytes"] += n
-                    hosts[ip]["packets"] += 1
-                    hosts[ip]["services"][svc] += n
+        # Stream the file instead of loading it whole (rdpcap): a few hundred MB of packets as Scapy objects
+        # can take several GB of memory and minutes of work, which used to end in "Failed to fetch".
+        count = total = 0
+        partial = None
+        t_start = time.time()
+        reader = PcapReader(path)
+        try:
+            for p in reader:
+                if count >= MAX_ANALYZE_PACKETS:
+                    partial = f"Stopped after the first {MAX_ANALYZE_PACKETS:,} packets."
+                    break
+                if count % 5000 == 0 and time.time() - t_start > MAX_ANALYZE_SECONDS:
+                    partial = f"Stopped after {MAX_ANALYZE_SECONDS} seconds ({count:,} packets analysed)."
+                    break
+                count += 1
+                total += len(p)
+                self._analyze_one(p, hosts, services, protos, names, quic, timeline)
+                t = float(p.time)
+                first = t if first is None else min(first, t)
+                last = t if last is None else max(last, t)
+        finally:
+            reader.close()
+        if count == 0:
+            raise RuntimeError("the file contains no packets")
         host_rows = []
         for ip, v in sorted(hosts.items(), key=lambda kv: -kv[1]["bytes"])[:500]:
             name = names.get(ip)
             host_rows.append({"ip": ip, "name": name, **self.enr.geo(ip), "bytes": v["bytes"], "packets": v["packets"],
                               "services": [s for s, _ in v["services"].most_common(3)],
                               "blacklisted": self.intel.match(ip, name)})
-        return {"packets": len(pkts), "bytes": sum(len(p) for p in pkts), "start": first, "end": last,
+        return {"packets": count, "bytes": total, "start": first, "end": last, "partial": partial,
                 "protocols": protos.most_common(), "services": services.most_common(30), "hosts": host_rows,
                 "timeline": [{"t": k, "bytes": v} for k, v in sorted(timeline.items())]}
+
+    def _analyze_one(self, p, hosts, services, protos, names, quic, timeline):
+        n = len(p)
+        t = float(p.time)
+        timeline[int(t)] += n
+        if DNS in p and p[DNS].qr == 1:
+            try:
+                d = p[DNS]
+                qd = d.qd[0] if isinstance(d.qd, list) and d.qd else d.qd
+                rrs = d.an if isinstance(d.an, list) else [d.an[i] for i in range(d.ancount or 0)]
+                for rr in rrs or []:
+                    if getattr(rr, "type", None) in (1, 28):
+                        names.setdefault(str(rr.rdata), (qd.qname if qd is not None else rr.rrname).decode().rstrip("."))
+            except Exception:
+                pass
+        ipl = p[IP] if IP in p else p[IPv6] if IPv6 in p else None
+        if ipl is None:
+            protos["ARP" if ARP in p else "Other L2"] += n
+            return
+        if TCP in p:
+            proto, sp, dp = "TCP", p[TCP].sport, p[TCP].dport
+            raw = bytes(p[TCP].payload)
+            if raw[:1] == b"\x16":
+                sni = sni_from_tls_record(raw)
+                if sni:
+                    names[ipl.dst] = sni
+        elif UDP in p:
+            proto, sp, dp = "UDP", p[UDP].sport, p[UDP].dport
+            if dp == 443:
+                sni = quic.feed(bytes(p[UDP].payload))
+                if sni:
+                    names[ipl.dst] = sni
+        else:
+            proto, sp, dp = IP_PROTOS.get(getattr(ipl, "proto", getattr(ipl, "nh", 0)), "Other IP"), 0, 0
+        svc = service_for(sp, dp, proto) if proto in ("TCP", "UDP") else proto
+        protos["QUIC" if svc.startswith("QUIC") else proto] += n
+        services[svc] += n
+        for ip in (ipl.src, ipl.dst):
+            if not is_private(ip):
+                hosts[ip]["bytes"] += n
+                hosts[ip]["packets"] += 1
+                hosts[ip]["services"][svc] += n

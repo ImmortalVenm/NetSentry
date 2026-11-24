@@ -15,7 +15,11 @@ const until = (t) => t ? "until " + new Date(t * 1000).toLocaleTimeString([], { 
 async function api(path, opts = {}) {
   const headers = { "X-NS-Token": TOKEN, ...(opts.headers || {}) };
   if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.json); }
-  const r = await fetch(path, { ...opts, headers });
+  let r;
+  try { r = await fetch(path, { ...opts, headers }); }
+  catch (e) {   // the browser's bare "Failed to fetch": no answer at all from NetSentry
+    throw new Error("NetSentry didn't answer. It may have stopped or been busy with a large job. Check the tray icon (restart NetSentry if it's gone), then try again.");
+  }
   const ct = r.headers.get("content-type") || "";
   const data = ct.includes("json") ? await r.json() : await r.blob();
   if (!r.ok) throw new Error((data && (data.error || data.msg)) || r.statusText);
@@ -1188,24 +1192,41 @@ async function loadCapture() {
     sel.value = d.iface || ""; $("#cap-bpf").value = d.bpf || "";
   }
 }
-$("#cap-start").onclick = async () => { const r = await post("/api/capture", { iface: $("#cap-iface").value, bpf: $("#cap-bpf").value }); toast(r.ok ? "Capture running" : r.error); loadCapture(); };
-$("#cap-stop").onclick = async () => { await post("/api/capture", { action: $("#cap-stop").textContent === "Resume" ? "resume" : "stop" }); loadCapture(); };
+$("#cap-start").onclick = async () => {
+  const b = $("#cap-start"); b.disabled = true;
+  try { const r = await post("/api/capture", { iface: $("#cap-iface").value, bpf: $("#cap-bpf").value.trim() }); toast(r.ok ? "Capture running" : r.error, r.ok ? 4500 : 9000); }
+  catch (e) { toast(e.message, 9000); }
+  b.disabled = false; loadCapture._n = -1; loadCapture();
+};
+$("#cap-stop").onclick = async () => {
+  try { const r = await post("/api/capture", { action: $("#cap-stop").textContent === "Resume" ? "resume" : "stop" }); if (r.error && r.error !== "Capture paused.") toast(r.error, 9000); }
+  catch (e) { toast(e.message, 9000); }
+  loadCapture();
+};
 $("#cap-export").onclick = async () => {
   try { const blob = await api("/api/pcap/export"); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `netsentry-${Date.now()}.pcap`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   catch (e) { toast(e.message); }
 };
 $("#cap-import").onclick = async () => {
   const f = $("#cap-file").files[0]; if (!f) return toast("Choose a .pcap file first");
-  const fd = new FormData(); fd.append("file", f); $("#cap-report").textContent = "Analyzing…";
+  const MAX_MB = 300;
+  if (f.size > MAX_MB * 1048576) {
+    $("#cap-report").textContent = `${f.name} is ${Math.round(f.size / 1048576)} MB; NetSentry analyses files up to ${MAX_MB} MB. Split it in Wireshark (File → Export Specified Packets) or with editcap, then analyse a part.`;
+    return;
+  }
+  const fd = new FormData(); fd.append("file", f);
+  $("#cap-report").textContent = f.size > 20 * 1048576 ? `Analyzing ${Math.round(f.size / 1048576)} MB… this can take a minute or two.` : "Analyzing…";
+  $("#cap-import").disabled = true;
   try {
     const r = await api("/api/pcap/import", { method: "POST", body: fd });
-    $("#cap-report").innerHTML = `<p><b>${r.packets.toLocaleString()}</b> packets · ${fmtB(r.bytes)} · ${r.start ? esc(fmtDT(r.start)) + " → " + esc(fmtDT(r.end)) : ""}</p>
+    $("#cap-report").innerHTML = `<p><b>${r.packets.toLocaleString()}</b> packets · ${fmtB(r.bytes)} · ${r.start ? esc(fmtDT(r.start)) + " → " + esc(fmtDT(r.end)) : ""}</p>${r.partial ? `<p class="muted small">${esc(r.partial)} The report covers that part of the file.</p>` : ""}
       <h3>Protocols</h3><div id="cr-p"></div><h3>Services</h3><div id="cr-s"></div><h3>Top hosts</h3>
       <table class="tbl"><thead><tr><th>Host</th><th>Country</th><th>Org</th><th>Services</th><th class="r">Bytes</th></tr></thead><tbody>
       ${r.hosts.slice(0, 100).map((h) => `<tr class="${h.blacklisted ? "risk-high" : ""}"><td>${esc(h.name || h.ip)}<div class="muted small mono">${esc(h.name ? h.ip : "")}</div></td><td>${flag(h.cc)} ${esc(h.country || "")}</td><td>${esc(h.org || "")}</td><td>${esc(h.services.join(", "))}</td><td class="r">${fmtB(h.bytes)}</td></tr>`).join("")}</tbody></table>`;
     hbars($("#cr-p"), r.protocols.map(([p, b]) => ({ p, b })), (x, h) => h ? esc(x.p) : x.p, (x) => x.b);
     hbars($("#cr-s"), r.services.slice(0, 12).map(([p, b]) => ({ p, b })), (x, h) => h ? esc(x.p) : x.p, (x) => x.b);
   } catch (e) { $("#cap-report").textContent = e.message; }
+  $("#cap-import").disabled = false;
 };
 
 /* ---------------- SETTINGS tab ---------------- */
