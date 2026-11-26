@@ -259,7 +259,10 @@
       <h3>Live capture</h3>
       <p id="cap-state" class="muted"></p>
       <label class="block">Network adapter <select id="cap-iface"></select></label>
-      <label class="block">BPF filter <input id="cap-bpf" placeholder="e.g. tcp port 443 or host 192.168.1.10"></label>
+      <div id="cap-vpn" class="sp-limit small hidden" role="status"></div>
+      <label class="block">Filter <span class="muted small">(optional, BPF syntax)</span> <input id="cap-bpf" list="cap-bpf-examples" placeholder="e.g. port 443 · udp · host 192.168.1.10" autocomplete="off"></label>
+      <datalist id="cap-bpf-examples"><option value="port 443"><option value="port 53"><option value="tcp"><option value="udp"><option value="not port 443"><option value="host 192.168.1.1"><option value="net 192.168.1.0/24"><option value="tcp port 80 or tcp port 443"></datalist>
+      <p class="muted small">Leave empty to capture everything. You can also type just a port (<span class="mono">1023</span>), several ports (<span class="mono">80, 443</span>), a range (<span class="mono">1000-2000</span>) or an IP address, and NetSentry turns it into a filter.</p>
       <div class="row"><button id="cap-start" class="primary">Start / restart</button><button id="cap-stop">Pause</button>
         <button id="cap-export">Export PCAP</button></div>
       <p class="muted small">Keeps the last 20,000 packets in memory for export. PCAP files open in Wireshark or Sniffnet.</p>

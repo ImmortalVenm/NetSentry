@@ -240,7 +240,8 @@ def create_app(ctx, port):
     @app.get("/api/capture")
     def capture_state():
         return jsonify({"interfaces": mon.interfaces(), "iface": mon.iface, "bpf": mon.bpf, "paused": mon.paused,
-                        "sniffing": mon.sniffing, "error": mon.sniff_error, "buffered": len(mon.packets)})
+                        "sniffing": mon.sniffing, "error": mon.sniff_error, "buffered": len(mon.packets),
+                        "vpn_hint": mon.vpn_hint()})
 
     @app.post("/api/capture")
     def capture_set():
@@ -251,8 +252,10 @@ def create_app(ctx, port):
         elif act == "resume":
             mon.pause(False)
         else:
-            started = mon.start_capture(d.get("iface") or None, (d.get("bpf") or "").strip()[:500])
-            return jsonify(ok=bool(started), sniffing=mon.sniffing, error=mon.sniff_error)
+            from .monitor import normalize_bpf
+            bpf, note = normalize_bpf((d.get("bpf") or "")[:500])
+            started = mon.start_capture(d.get("iface") or None, bpf)
+            return jsonify(ok=bool(started), sniffing=mon.sniffing, error=mon.sniff_error, note=note, bpf=mon.bpf)
         return jsonify(ok=mon.sniffing, sniffing=mon.sniffing, error=mon.sniff_error)
 
     @app.get("/api/pcap/export")

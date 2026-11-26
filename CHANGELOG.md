@@ -1,5 +1,16 @@
 # What's new in NetSentry
 
+## 3.1.4
+
+**Capture tab: filters and VPN adapters**
+- The filter box accepts shorthand. A port (`1023`), several ports (`80, 443`), a range (`1000-2000`) or an IP address is turned into a proper filter automatically. Invalid filters now come with examples.
+- **Fixed:** VPN adapters such as Proton VPN didn't appear in the adapter list:
+  - The list hid adapters that weren't connected.
+  - It didn't refresh when the VPN connected later.
+  - It now updates live, marks VPN adapters, and lists unconnected adapters separately.
+- When a VPN is connected but capture is on Wi-Fi or Ethernet, the Capture tab explains that only the encrypted tunnel is visible and which adapter to choose instead.
+- **Fixed:** capture used to stop silently when its adapter disappeared (VPN disconnected, adapter unplugged). It now restarts by itself, uses the automatic adapter in the meantime, and switches back when the adapter returns.
+
 ## 3.1.3
 
 **Capture tab fixes**

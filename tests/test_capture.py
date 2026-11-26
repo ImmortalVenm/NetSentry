@@ -10,6 +10,7 @@ class FakeSniffer:
     bad_filters = {"tcp port"}
     def __init__(self, iface=None, filter=None, **k):
         self.iface, self.filter, self.exception, self.running = iface, filter, None, False
+        self.thread = types.SimpleNamespace(is_alive=lambda: self.running and self.exception is None)
     def start(self):
         if self.iface in self.bad_ifaces:
             self.exception = OSError(f"Interface '{self.iface}' not found !")
@@ -82,3 +83,36 @@ def test_pcap_analysis_streams_and_stops_at_the_limit():
         m.analyze_pcap(bad); assert False
     except Exception:
         pass
+
+
+def test_filter_shorthand_and_vpn_detection():
+    from netsentry.monitor import normalize_bpf, is_vpn_adapter
+    assert normalize_bpf("1023") == ("port 1023", "Using 'port 1023'")
+    assert normalize_bpf("80, 443")[0] == "port 80 or port 443"
+    assert normalize_bpf("1000-2000")[0] == "portrange 1000-2000"
+    assert normalize_bpf("192.168.1.10")[0] == "host 192.168.1.10"
+    assert normalize_bpf("10.0.0.0/8")[0] == "net 10.0.0.0/8"
+    assert normalize_bpf("tcp port 80") == ("tcp port 80", None)
+    assert normalize_bpf("70000") == ("70000", None)            # not a port: left for the real error message
+    assert is_vpn_adapter("ProtonVPN", "WireGuard Tunnel") and is_vpn_adapter("Ethernet 3", "TAP-Windows Adapter V9")
+    assert not is_vpn_adapter("Wi-Fi", "Intel(R) Wi-Fi 6 AX201 160MHz")
+
+
+def test_watchdog_restarts_and_falls_back_when_vpn_adapter_disappears():
+    m, saved = _mon()
+    up = {"Wi-Fi", "ProtonVPN"}
+    m.interfaces = lambda: [{"name": n, "up": True, "ips": ["10.2.0.2"], "vpn": n == "ProtonVPN", "desc": ""} for n in up]
+    FakeSniffer.bad_ifaces = {"nope0"}
+    assert m.start_capture("ProtonVPN", "")
+    # VPN disconnects: the adapter is gone and the capture thread died
+    up.discard("ProtonVPN"); FakeSniffer.bad_ifaces = {"nope0", "ProtonVPN"}
+    m.sniffer.exception = OSError("adapter removed")
+    m._capture_watchdog()
+    assert m.sniffing and m.iface is None and "disappeared" in m.sniff_error and saved["iface"] == "ProtonVPN"
+    # VPN reconnects: switch back automatically
+    up.add("ProtonVPN"); FakeSniffer.bad_ifaces = {"nope0"}
+    m._capture_watchdog()
+    assert m.sniffing and m.iface == "ProtonVPN"
+    m._capture_watchdog()                                        # healthy: nothing changes
+    assert m.iface == "ProtonVPN"
+    _restore()

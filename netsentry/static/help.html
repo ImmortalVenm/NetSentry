@@ -227,6 +227,8 @@
     <li><b>Export PCAP</b> saves the most recent packets (up to 20,000, or about 16 MB) for Wireshark or Sniffnet.</li>
     <li><b>Analyze a PCAP file</b> builds a report from any capture file.</li>
   </ul>
+  <p class="small"><b>Filters</b> use BPF syntax, e.g. <span class="mono">port 443</span>, <span class="mono">udp</span>, <span class="mono">host 192.168.1.10</span>, <span class="mono">not port 53</span>. A bare port, a list of ports, a port range or an IP address is converted for you. Leave the box empty to capture everything.</p>
+  <p class="small"><b>VPNs (Proton VPN and others):</b> while a VPN is connected, your Wi-Fi or Ethernet adapter only carries the encrypted tunnel, so NetSentry can't see websites, DNS or per-app hosts there. Choose the VPN's adapter (marked "VPN" in the list, e.g. <i>ProtonVPN</i>) and press Start / restart. The adapter only exists while the VPN is connected. If it disconnects, NetSentry switches to the automatic adapter and moves back when the VPN reconnects.</p>
   <p class="small">If a new adapter or filter doesn't work, NetSentry says why and keeps capturing with the previous settings. PCAP files up to 300 MB can be analysed; very large ones are analysed up to 2 million packets or 2 minutes.</p>
 </section>
 

@@ -2,7 +2,7 @@
 
 An open-source, local-only network monitor and firewall for your own Windows PC and home network.
 
-Current version: **3.1.3** · see [CHANGELOG.md](CHANGELOG.md) for what's new.
+Current version: **3.1.4** · see [CHANGELOG.md](CHANGELOG.md) for what's new.
 
 | Inspired by | What NetSentry gives you |
 |---|---|

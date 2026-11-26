@@ -1,7 +1,7 @@
 ; Inno Setup script for NetSentry (https://jrsoftware.org/isinfo.php). Built by build_exe.bat.
 ; build_exe.bat passes the real version with /DMyAppVersion=...; the default below is used when you compile in the Inno Setup app.
 #ifndef MyAppVersion
-  #define MyAppVersion "3.1.3"
+  #define MyAppVersion "3.1.4"
 #endif
 #define MyAppName "NetSentry"
 

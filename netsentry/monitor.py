@@ -128,6 +128,44 @@ class HostStat:
         self.first_seen = self.last_seen = time.time()
 
 
+VPN_WORDS = ("vpn", "proton", "wireguard", "wintun", "openvpn", "tap-windows", "tap adapter", "nordlynx", "nordvpn",
+             "mullvad", "expressvpn", "surfshark", "tailscale", "zerotier", "cisco anyconnect", "globalprotect", "fortinet",
+             "pangp", "tun0", "tun1", "wg0", "utun")
+
+
+def is_vpn_adapter(name: str, desc: str = "") -> bool:
+    s = f"{name} {desc}".lower()
+    return any(w in s for w in VPN_WORDS)
+
+
+_PORT = r"\d{1,5}"
+
+
+def normalize_bpf(text: str) -> tuple[str, str | None]:
+    """Turn common shorthand into a real BPF filter. Returns (filter, explanation or None)."""
+    import ipaddress
+    import re as _re
+    t = (text or "").strip()
+    if not t:
+        return "", None
+    if _re.fullmatch(rf"{_PORT}(\s*[,; ]\s*{_PORT})*", t):
+        ports = [p for p in _re.split(r"[,; ]+", t) if p]
+        if all(0 < int(p) < 65536 for p in ports):
+            f = " or ".join(f"port {p}" for p in ports)
+            return f, f"Using '{f}'"
+    m = _re.fullmatch(rf"({_PORT})\s*-\s*({_PORT})", t)
+    if m and 0 < int(m[1]) <= int(m[2]) < 65536:
+        f = f"portrange {m[1]}-{m[2]}"
+        return f, f"Using '{f}'"
+    try:
+        net = ipaddress.ip_network(t, strict=False)
+        f = f"host {net.network_address}" if net.num_addresses == 1 else f"net {net}"
+        return f, f"Using '{f}'"
+    except ValueError:
+        pass
+    return t, None
+
+
 MAX_ANALYZE_PACKETS = 2_000_000
 MAX_ANALYZE_SECONDS = 120
 
@@ -192,18 +230,76 @@ class Monitor:
         threading.Thread(target=self._slow_loop, daemon=True, name="monitor-slow").start()
 
     def interfaces(self):
+        """Adapters for the Capture tab: up ones first, VPN adapters marked, plus the adapter description
+        Npcap knows (e.g. "WireGuard Tunnel", "Wintun Userspace Tunnel")."""
         stats = psutil.net_if_stats()
+        desc = {}
+        if HAVE_SCAPY:
+            try:
+                from scapy.all import conf as _conf
+                for i in _conf.ifaces.values():
+                    desc[i.name] = getattr(i, "description", "") or ""
+            except Exception:
+                pass
         out = []
         for name, addrs in psutil.net_if_addrs().items():
             ips = [a.address for a in addrs if a.family in (socket.AF_INET, socket.AF_INET6)]
             st = stats.get(name)
-            out.append({"name": name, "ips": ips, "up": bool(st and st.isup), "speed": st.speed if st else 0})
+            d = desc.get(name, "")
+            out.append({"name": name, "ips": ips, "up": bool(st and st.isup), "speed": st.speed if st else 0,
+                        "desc": d, "vpn": is_vpn_adapter(name, d), "loopback": name.lower().startswith(("lo", "loopback"))})
+        out.sort(key=lambda i: (not i["up"], i["loopback"], not i["ips"], i["name"].lower()))
         return out
+
+    def _capture_watchdog(self):
+        """Capture stops silently when its adapter disappears (VPN disconnected, Wi-Fi switched, USB adapter
+        unplugged). Restart it; if the chosen adapter is gone, use the automatic one until it comes back."""
+        if self.paused or not HAVE_SCAPY:
+            return
+        wanted = getattr(self, "_wanted_iface", None)
+        if wanted and self.sniffer is not None and self.iface is None:
+            names = {i["name"] for i in self.interfaces() if i["up"]}
+            if wanted in names:                       # the adapter is back: switch to it again
+                self._wanted_iface = None
+                if self.start_capture(wanted, self.bpf, _fallback=False):
+                    log.info("Adapter %s is back - capturing on it again", wanted)
+                    return
+        sn = self.sniffer
+        if sn is None:
+            return
+        th = getattr(sn, "thread", None)
+        dead = getattr(sn, "exception", None) is not None or (th is not None and not th.is_alive())
+        if not dead:
+            return
+        lost = self.iface
+        log.warning("Packet capture on %s stopped unexpectedly - restarting", lost or "the default adapter")
+        self.sniffer = None
+        if self._start_sniffer():
+            return
+        if lost:
+            self.iface = None
+            if self._start_sniffer():
+                self._wanted_iface = lost
+                self.sniff_error = (f"Adapter '{lost}' disappeared (VPN disconnected or adapter unplugged?). "
+                                    f"Capturing on the automatic adapter until '{lost}' is back.")
+                log.warning(self.sniff_error)
+                return
+            self.iface = lost
+
+    def vpn_hint(self):
+        """A VPN is connected but capture is on another adapter: NetSentry then sees only the encrypted tunnel."""
+        if not self.sniffing:
+            return None
+        for i in self.interfaces():
+            if i["vpn"] and i["up"] and i["ips"] and i["name"] != self.iface:
+                return {"name": i["name"], "desc": i["desc"]}
+        return None
 
     def start_capture(self, iface=None, bpf="", _fallback=True):
         """Start (or restart) capture. If the new adapter/filter doesn't work, go back to the settings that
         did, so one typo doesn't leave capture off - and don't save settings that failed."""
         prev = (self.iface, self.bpf, self.sniffing)
+        self._wanted_iface = None
         self.stop_capture()
         self.paused = False
         self.iface, self.bpf = iface or None, bpf or ""
@@ -248,7 +344,8 @@ class Monitor:
             msg = str(e).strip().rstrip("!. ")
             low = msg.lower()
             if self.bpf and ("filter" in low or "syntax" in low or "bpf" in low):
-                self.sniff_error = f"The filter '{self.bpf}' isn't valid ({msg})."
+                self.sniff_error = (f"The filter '{self.bpf}' isn't valid ({msg}). Examples: 'port 443', 'tcp port 80', "
+                                    "'udp', 'host 192.168.1.10', 'not port 53'.")
             elif self.iface and ("not found" in low or "no such device" in low or "interface" in low):
                 self.sniff_error = f"Adapter '{self.iface}' wasn't found ({msg})."
             else:
@@ -572,6 +669,7 @@ class Monitor:
                     self.procs.forget_dead()
                     self.fw.maintain(self.enr)
                     self._prune_hosts()
+                    self._capture_watchdog()
                     if self.usage is not None:
                         self.usage.tick()
                 if n % 12 == 0:  # every 2 minutes

@@ -1185,16 +1185,31 @@ async function loadCapture() {
   const d = await api("/api/capture");
   $("#cap-state").textContent = d.sniffing ? `Capturing on ${d.iface || "default adapter"}${d.bpf ? " · filter: " + d.bpf : ""} · ${d.buffered} packets buffered` : (d.error || "Not capturing.");
   $("#cap-stop").textContent = d.paused ? "Resume" : "Pause";
-  const sel = $("#cap-iface");
-  if (!sel.options.length || loadCapture._n !== d.interfaces.length) {
-    loadCapture._n = d.interfaces.length;
-    sel.innerHTML = '<option value="">Automatic (default route)</option>' + d.interfaces.filter((i) => i.up).map((i) => `<option value="${esc(i.name)}">${esc(i.name)} — ${esc(i.ips.slice(0, 2).join(", "))}</option>`).join("");
-    sel.value = d.iface || ""; $("#cap-bpf").value = d.bpf || "";
+  // Rebuild the list whenever an adapter appears, disappears or connects (e.g. Proton VPN turning on)
+  const sel = $("#cap-iface"), key = JSON.stringify(d.interfaces.map((i) => [i.name, i.up, i.ips.length]));
+  if (!sel.options.length || loadCapture._n !== key) {
+    loadCapture._n = key;
+    const label = (i) => `${i.name}${i.vpn ? " (VPN)" : ""}${i.desc && i.desc !== i.name ? " — " + i.desc : ""}${i.up ? (i.ips.length ? " · " + i.ips.slice(0, 2).join(", ") : "") : " · not connected"}`;
+    const ups = d.interfaces.filter((i) => i.up), downs = d.interfaces.filter((i) => !i.up);
+    sel.innerHTML = '<option value="">Automatic (default route)</option>'
+      + ups.map((i) => `<option value="${esc(i.name)}">${esc(label(i))}</option>`).join("")
+      + (downs.length ? `<optgroup label="Not connected right now">${downs.map((i) => `<option value="${esc(i.name)}">${esc(label(i))}</option>`).join("")}</optgroup>` : "");
+    if (document.activeElement !== sel) sel.value = d.iface || "";
+    if (document.activeElement !== $("#cap-bpf")) $("#cap-bpf").value = d.bpf || "";
   }
+  const v = $("#cap-vpn");
+  if (d.vpn_hint) {
+    v.innerHTML = `<b>${esc(d.vpn_hint.name)} (VPN) is connected.</b> On ${esc(d.iface || "the automatic adapter")} NetSentry only sees the encrypted VPN tunnel, so websites, DNS and per-app hosts are hidden. To see them, choose <b>${esc(d.vpn_hint.name)}</b> above and press Start / restart.`;
+    v.classList.remove("hidden");
+  } else v.classList.add("hidden");
 }
 $("#cap-start").onclick = async () => {
   const b = $("#cap-start"); b.disabled = true;
-  try { const r = await post("/api/capture", { iface: $("#cap-iface").value, bpf: $("#cap-bpf").value.trim() }); toast(r.ok ? "Capture running" : r.error, r.ok ? 4500 : 9000); }
+  try {
+    const r = await post("/api/capture", { iface: $("#cap-iface").value, bpf: $("#cap-bpf").value.trim() });
+    toast(r.ok ? "Capture running" + (r.note ? ` · ${r.note}` : "") : r.error, r.ok ? 5000 : 12000);
+    if (r.ok) $("#cap-bpf").value = r.bpf || "";
+  }
   catch (e) { toast(e.message, 9000); }
   b.disabled = false; loadCapture._n = -1; loadCapture();
 };
