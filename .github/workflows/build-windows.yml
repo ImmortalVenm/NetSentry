@@ -1,9 +1,14 @@
-# Builds NetSentry.exe and the installer on GitHub's Windows runners (if you keep NetSentry in a GitHub repo).
+# Builds NetSentry.exe and the installer on GitHub's Windows runners.
+#  - Run it by hand (Actions -> build-windows -> Run workflow): the files appear under the run's Artifacts.
+#  - Push a version tag such as v3.1.4: it also publishes a GitHub Release with the installer and a portable zip,
+#    described by that version's section of CHANGELOG.md. The tag must match netsentry/__init__.py.
 name: build-windows
 on:
   workflow_dispatch:
   push:
     tags: ["v*"]
+permissions:
+  contents: write      # needed to publish releases
 jobs:
   build:
     runs-on: windows-latest
@@ -30,3 +35,15 @@ jobs:
           path: |
             dist/NetSentry-Setup-*.exe
             dist/NetSentry/
+      - name: Publish GitHub Release (version tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          $v = python -c "import netsentry; print(netsentry.__version__)"
+          if ("v$v" -ne "${{ github.ref_name }}") { Write-Error "Tag ${{ github.ref_name }} doesn't match NetSentry version $v"; exit 1 }
+          Compress-Archive -Path dist\NetSentry -DestinationPath "dist\NetSentry-portable-$v.zip"
+          python packaging/release_notes.py $v | Out-File -Encoding utf8 notes.md
+          gh release create "${{ github.ref_name }}" "dist\NetSentry-Setup-$v.exe" "dist\NetSentry-portable-$v.zip" --title "NetSentry $v" --notes-file notes.md
