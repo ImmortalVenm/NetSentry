@@ -1,10 +1,16 @@
 # Builds NetSentry.exe and the installer on GitHub's Windows runners.
 #  - Run it by hand (Actions -> build-windows -> Run workflow): the files appear under the run's Artifacts.
-#  - Push a version tag such as v3.1.4: it also publishes a GitHub Release with the installer and a portable zip,
-#    described by that version's section of CHANGELOG.md. The tag must match netsentry/__init__.py.
+#  - Tick "Publish a GitHub Release" when running it (or push a version tag such as v3.1.4): it also publishes
+#    a release named after the version in netsentry/__init__.py, with the installer and a portable zip, described
+#    by that version's section of CHANGELOG.md.
 name: build-windows
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish a GitHub Release for this version"
+        type: boolean
+        default: false
   push:
     tags: ["v*"]
 permissions:
@@ -35,15 +41,19 @@ jobs:
           path: |
             dist/NetSentry-Setup-*.exe
             dist/NetSentry/
-      - name: Publish GitHub Release (version tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           PYTHONIOENCODING: utf-8
         run: |
           $v = python -c "import netsentry; print(netsentry.__version__)"
-          if ("v$v" -ne "${{ github.ref_name }}") { Write-Error "Tag ${{ github.ref_name }} doesn't match NetSentry version $v"; exit 1 }
+          $tag = "v$v"
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne $tag) { Write-Error "Tag ${{ github.ref_name }} doesn't match NetSentry version $v"; exit 1 }
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Error "Release $tag already exists. Raise the version in netsentry/__init__.py, or delete that release first."; exit 1 }
+          $global:LASTEXITCODE = 0
           Compress-Archive -Path dist\NetSentry -DestinationPath "dist\NetSentry-portable-$v.zip"
           python packaging/release_notes.py $v | Out-File -Encoding utf8 notes.md
-          gh release create "${{ github.ref_name }}" "dist\NetSentry-Setup-$v.exe" "dist\NetSentry-portable-$v.zip" --title "NetSentry $v" --notes-file notes.md
+          gh release create $tag "dist\NetSentry-Setup-$v.exe" "dist\NetSentry-portable-$v.zip" --target "${{ github.sha }}" --title "NetSentry $v" --notes-file notes.md
